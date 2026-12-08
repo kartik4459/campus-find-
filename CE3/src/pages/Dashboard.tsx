@@ -43,9 +43,7 @@ export function Dashboard() {
 
 function Summary({ email, name }: { email: string; name: string }) {
   const { data, error, retry } = useReports(email)
-  if (error) return <ErrorState retry={retry}>{error}</ErrorState>
-  if (!data) return <LoadingState>Loading your dashboard…</LoadingState>
-  const recent = [...data]
+  const recent = [...(data ?? [])]
     .sort((a, b) => (b.createdAt || b.date || '').localeCompare(a.createdAt || a.date || ''))
     .slice(0, 6)
 
@@ -59,52 +57,54 @@ function Summary({ email, name }: { email: string; name: string }) {
         <ReportActions />
       </section>
 
-      <div className="stat-grid">
-        <Card>
-          <div className="stat-card-content">
-            <div className="stat-icon-box stat-icon-lost">
-              <Search size={19} aria-hidden="true" />
+      {data && (
+        <div className="stat-grid">
+          <Card>
+            <div className="stat-card-content">
+              <div className="stat-icon-box stat-icon-lost">
+                <Search size={19} aria-hidden="true" />
+              </div>
+              <div>
+                <p>Lost reports</p>
+                <strong className="stat">{data.filter(r => r.type === 'lost').length}</strong>
+              </div>
             </div>
-            <div>
-              <p>Lost reports</p>
-              <strong className="stat">{data.filter(r => r.type === 'lost').length}</strong>
+          </Card>
+          <Card>
+            <div className="stat-card-content">
+              <div className="stat-icon-box stat-icon-found">
+                <Archive size={19} aria-hidden="true" />
+              </div>
+              <div>
+                <p>Found reports</p>
+                <strong className="stat">{data.filter(r => r.type === 'found').length}</strong>
+              </div>
             </div>
-          </div>
-        </Card>
-        <Card>
-          <div className="stat-card-content">
-            <div className="stat-icon-box stat-icon-found">
-              <Archive size={19} aria-hidden="true" />
+          </Card>
+          <Card>
+            <div className="stat-card-content">
+              <div className="stat-icon-box stat-icon-warning">
+                <CircleCheck size={19} aria-hidden="true" />
+              </div>
+              <div>
+                <p>Recovered</p>
+                <strong className="stat">{data.filter(r => r.status === 'Recovered').length}</strong>
+              </div>
             </div>
-            <div>
-              <p>Found reports</p>
-              <strong className="stat">{data.filter(r => r.type === 'found').length}</strong>
+          </Card>
+          <Card>
+            <div className="stat-card-content">
+              <div className="stat-icon-box">
+                <ScanSearch size={19} aria-hidden="true" />
+              </div>
+              <div>
+                <p>Potential matches</p>
+                <MatchTotal reports={data} />
+              </div>
             </div>
-          </div>
-        </Card>
-        <Card>
-          <div className="stat-card-content">
-            <div className="stat-icon-box stat-icon-warning">
-              <CircleCheck size={19} aria-hidden="true" />
-            </div>
-            <div>
-              <p>Recovered</p>
-              <strong className="stat">{data.filter(r => r.status === 'Recovered').length}</strong>
-            </div>
-          </div>
-        </Card>
-        <Card>
-          <div className="stat-card-content">
-            <div className="stat-icon-box">
-              <ScanSearch size={19} aria-hidden="true" />
-            </div>
-            <div>
-              <p>Potential matches</p>
-              <MatchTotal reports={data} />
-            </div>
-          </div>
-        </Card>
-      </div>
+          </Card>
+        </div>
+      )}
 
       <div className="dashboard-columns">
         <div className="dashboard-col">
@@ -117,7 +117,11 @@ function Summary({ email, name }: { email: string; name: string }) {
                 <FolderOpen size={15} aria-hidden="true" /> My reports
               </Link>
             </header>
-            {recent.length ? (
+            {error ? (
+              <ErrorState retry={retry}>{error}</ErrorState>
+            ) : !data ? (
+              <LoadingState>Loading your reports…</LoadingState>
+            ) : recent.length ? (
               recent.map(r => (
                 <Link className="row" key={r.id} to={routes.matches + '?id=' + encodeURIComponent(r.id)}>
                   <div className="row-main">

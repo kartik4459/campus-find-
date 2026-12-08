@@ -85,8 +85,11 @@ export function Matches() {
 
 function Results({ target, user }: { target: Report; user: Student | null }) {
   const [matches, setMatches] = useState<RankedMatch[]>()
-  const [flow, setFlow] = useState<Workflows>({ claims: [], chats: [] })
+  const [flow, setFlow] = useState<Workflows>()
   const [revision, retry] = useState(0)
+  const [flowRevision, refreshFlow] = useState(0)
+  const [resultsError, setResultsError] = useState('')
+  const [flowError, setFlowError] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
@@ -96,19 +99,31 @@ function Results({ target, user }: { target: Report; user: Student | null }) {
 
   useEffect(() => {
     const c = new AbortController()
-    setError('')
-    Promise.all([findMatches(target.id, c.signal), email ? workflows(email, c.signal) : undefined])
-      .then(([result, state]) => {
-        if (!c.signal.aborted) {
-          setMatches(result.matches)
-          if (state) setFlow(state)
-        }
+    setResultsError('')
+    findMatches(target.id, c.signal)
+      .then(result => {
+        if (!c.signal.aborted) setMatches(result.matches)
       })
       .catch(() => {
-        if (!c.signal.aborted) setError('Unable to load match results.')
+        if (!c.signal.aborted) setResultsError('Unable to load match results.')
       })
     return () => c.abort()
-  }, [target.id, email, revision])
+  }, [target.id, revision])
+
+  useEffect(() => {
+    if (!email) return
+    const c = new AbortController()
+    setFlow(undefined)
+    setFlowError('')
+    workflows(email, c.signal)
+      .then(result => {
+        if (!c.signal.aborted) setFlow(result)
+      })
+      .catch(() => {
+        if (!c.signal.aborted) setFlowError('Unable to load claim and chat activity.')
+      })
+    return () => c.abort()
+  }, [email, flowRevision])
 
   async function send(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -127,7 +142,8 @@ function Results({ target, user }: { target: Report; user: Student | null }) {
       )
       setAction(null)
       setNotice('Your message has been sent to the reporter.')
-      retry(n => n + 1)
+      setFlow(undefined)
+      refreshFlow(n => n + 1)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to send.')
     } finally {
@@ -138,13 +154,18 @@ function Results({ target, user }: { target: Report; user: Student | null }) {
   return (
     <>
       {notice && <Notice>{notice}</Notice>}
-      {error && !action && <ErrorState retry={() => retry(n => n + 1)}>{error}</ErrorState>}
-      {!matches && !error && <LoadingState>Ranking matches…</LoadingState>}
+      {error && !action && <ErrorState>{error}</ErrorState>}
+      {resultsError && <ErrorState retry={() => retry(n => n + 1)}>{resultsError}</ErrorState>}
+      {flowError && <ErrorState retry={() => refreshFlow(n => n + 1)}>{flowError}</ErrorState>}
+      {!matches && !resultsError && <LoadingState>Ranking matches…</LoadingState>}
+      {Boolean(matches?.length) && email && !flow && !flowError && (
+        <LoadingState>Checking claim and chat activity…</LoadingState>
+      )}
       {matches?.length === 0 && <EmptyState>No matching items yet.</EmptyState>}
       {matches?.map(({ candidate, score, reasons, breakdown }) => {
         const lost = target.type === 'lost' ? target : candidate
         const found = target.type === 'found' ? target : candidate
-        const claim = flow.claims.find(
+        const claim = flow?.claims.find(
           c =>
             String(c.itemId) === String(found.id) &&
             c.claimedByEmail?.toLowerCase() === lost.postedByEmail?.toLowerCase() &&
@@ -153,6 +174,7 @@ function Results({ target, user }: { target: Report; user: Student | null }) {
         const participant = !!email && [lost, found].some(r => r.postedByEmail?.toLowerCase() === email)
         const canContact =
           !!email &&
+          !!flow &&
           target.postedByEmail?.toLowerCase() === email &&
           candidate.postedByEmail?.toLowerCase() !== email
 
