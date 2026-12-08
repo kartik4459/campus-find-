@@ -1,5 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { Auth } from './pages/Auth'
+import { ForgotPassword } from './pages/ForgotPassword'
+import { Login } from './pages/Login'
 import type { Student } from './app/session'
 import { Matches } from './pages/Matches'
 import { MyReports } from './pages/MyReports'
@@ -73,8 +75,9 @@ function Unavailable({ planned = false }: { planned?: boolean }) {
 
 // Contributors register completed screens here; only shipped screens enter navigation.
 const screens = new Map<string, React.ReactNode>([
-  [routes.login, <Auth key="login" />],
+  [routes.login, <Login key="login" />],
   [routes.signup, <Auth register key="signup" />],
+  [routes.forgotPassword, <ForgotPassword key="forgot-password" />],
   [
     routes.chat,
     <Protected>

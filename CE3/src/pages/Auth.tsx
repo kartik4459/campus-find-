@@ -1,10 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate, useOutletContext } from 'react-router-dom'
-import { Eye, EyeOff, Lock, ShieldCheck } from 'lucide-react'
-import { login, signup } from '../api/accounts'
+import { Eye, EyeOff, ShieldCheck } from 'lucide-react'
+import { signup } from '../api/accounts'
 import { consumeSessionNotice, saveSession, type Student } from '../app/session'
 import { routes } from '../app/routes'
 import { Button, Card, Input, FormField, Select, ErrorState, Notice } from '../components/ui'
+import { Login } from './Login'
 
 import { departments } from '../app/departments'
 
@@ -12,10 +13,13 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const PHONE_RE = /^\+?[0-9\s-]{8,}$/
 
 export function Auth({ register = false }: { register?: boolean }) {
+  return register ? <SignupForm /> : <Login />
+}
+
+function SignupForm() {
   const activeUser = useOutletContext<Student | null>()
   const [visible, show] = useState(false)
   const [password, setPassword] = useState('')
-  const [remember, setRemember] = useState(true)
   const [error, setError] = useState('')
   const [sessionNotice, setSessionNotice] = useState('')
   const [busy, setBusy] = useState(false)
@@ -60,8 +64,8 @@ export function Auth({ register = false }: { register?: boolean }) {
       setError('Enter a valid email address.')
       return
     }
-    if (!studentId || (register && studentId.length < 4)) {
-      setError(register ? 'Student ID must be at least 4 characters long.' : 'Enter your Student ID.')
+    if (!studentId || studentId.length < 4) {
+      setError('Student ID must be at least 4 characters long.')
       return
     }
     if (!department) {
@@ -69,69 +73,56 @@ export function Auth({ register = false }: { register?: boolean }) {
       return
     }
 
-    if (register) {
-      const name = value('name')
-      const phone = value('phone')
-      if (name.length < 2) {
-        setError('Full name must be at least 2 characters long.')
-        return
-      }
-      if (!PHONE_RE.test(phone)) {
-        setError('Enter a valid phone number with at least eight digits.')
-        return
-      }
-      if (!checks.every(Boolean) || password !== String(data.get('confirm') || '')) {
-        setError('Meet all password requirements and confirm the same password.')
-        return
-      }
-    } else if (!password) {
-      setError('Enter your password.')
+    const name = value('name')
+    const phone = value('phone')
+    if (name.length < 2) {
+      setError('Full name must be at least 2 characters long.')
+      return
+    }
+    if (!PHONE_RE.test(phone)) {
+      setError('Enter a valid phone number with at least eight digits.')
+      return
+    }
+    if (!checks.every(Boolean) || password !== String(data.get('confirm') || '')) {
+      setError('Meet all password requirements and confirm the same password.')
       return
     }
 
     setBusy(true)
     try {
-      const { user } = register
-        ? await signup({
-            username: value('name'),
-            useremail: email,
-            userpassword: password,
-            contactPhone: value('phone'),
-            studentId,
-            department,
-          })
-        : await login({ email, password, studentId, department })
-      saveSession(user, { remember: register ? true : remember })
+      const { user } = await signup({
+        username: name,
+        useremail: email,
+        userpassword: password,
+        contactPhone: phone,
+        studentId,
+        department,
+      })
+      saveSession(user, { remember: true })
       const dest = location.state?.from
       navigate(typeof dest === 'string' && /^\/(?![/\\])/.test(dest) ? dest : routes.home, {
         replace: true,
         state: {
-          notice: register
-            ? 'Account created. You’re signed in.'
-            : 'Welcome back, ' + user.username + '.',
+          notice: 'Account created. You’re signed in.',
         },
       })
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to sign in.')
+      setError(err instanceof Error ? err.message : 'Unable to create account.')
     } finally {
       setBusy(false)
     }
   }
 
   return (
-    <section className="auth-viewport" aria-label={register ? 'Create account' : 'Sign in'}>
+    <section className="auth-viewport" aria-label="Create account">
       <div className="auth-panel">
         <Card>
           <header className="auth-card-head">
             <div className="auth-avatar-badge" aria-hidden="true">
-              {register ? <ShieldCheck size={24} /> : <Lock size={24} />}
+              <ShieldCheck size={24} />
             </div>
-            <h2>{register ? 'Create your account' : 'Sign in to your account'}</h2>
-            <p>
-              {register
-                ? 'Join CampusFind Lost & Found'
-                : 'Enter your campus credentials to sign in'}
-            </p>
+            <h2>Create your account</h2>
+            <p>Join CampusFind Lost &amp; Found</p>
           </header>
 
           <div className="report-stack">
@@ -143,18 +134,16 @@ export function Auth({ register = false }: { register?: boolean }) {
               </Notice>
             )}
             <form className="report-stack" onSubmit={submit} noValidate>
-              {register && (
-                <FormField id="name" label="Full name">
-                  <Input
-                    name="name"
-                    id="name"
-                    autoComplete="name"
-                    placeholder="e.g. Alex Morgan"
-                    required
-                    minLength={2}
-                  />
-                </FormField>
-              )}
+              <FormField id="name" label="Full name">
+                <Input
+                  name="name"
+                  id="name"
+                  autoComplete="name"
+                  placeholder="e.g. Alex Morgan"
+                  required
+                  minLength={2}
+                />
+              </FormField>
               <FormField id="email" label="Email address">
                 <Input
                   name="email"
@@ -165,18 +154,16 @@ export function Auth({ register = false }: { register?: boolean }) {
                   required
                 />
               </FormField>
-              {register && (
-                <FormField id="phone" label="Contact phone">
-                  <Input
-                    name="phone"
-                    id="phone"
-                    type="tel"
-                    autoComplete="tel"
-                    placeholder="+91 98765 43210"
-                    required
-                  />
-                </FormField>
-              )}
+              <FormField id="phone" label="Contact phone">
+                <Input
+                  name="phone"
+                  id="phone"
+                  type="tel"
+                  autoComplete="tel"
+                  placeholder="+91 98765 43210"
+                  required
+                />
+              </FormField>
               <div className="account-grid">
                 <FormField id="studentId" label="Student ID">
                   <Input
@@ -184,7 +171,7 @@ export function Auth({ register = false }: { register?: boolean }) {
                     name="studentId"
                     placeholder="STU-2026-0891"
                     required
-                    minLength={register ? 4 : undefined}
+                    minLength={4}
                   />
                 </FormField>
                 <FormField id="department" label="Department / course">
@@ -208,7 +195,7 @@ export function Auth({ register = false }: { register?: boolean }) {
                     type={visible ? 'text' : 'password'}
                     value={password}
                     onChange={e => setPassword(e.target.value)}
-                    autoComplete={register ? 'new-password' : 'current-password'}
+                    autoComplete="new-password"
                     placeholder="••••••••"
                     required
                   />
@@ -220,67 +207,48 @@ export function Auth({ register = false }: { register?: boolean }) {
                   </Button>
                 </div>
               </FormField>
-              {register ? (
-                <>
-                  <div className="password-strength-box">
-                    <div className="strength-header">
-                      <span>Password security requirements</span>
-                      <strong style={{ color: strengthColor }}>{strengthLabel}</strong>
-                    </div>
-                    <div className="strength-track">
-                      <div
-                        className="strength-fill"
-                        style={{
-                          width: `${(score / 4) * 100}%`,
-                          backgroundColor: strengthColor,
-                        }}
-                      />
-                    </div>
-                    <ul className="password-rules">
-                      {['8+ characters', 'Letter (a-z)', 'Number (0-9)', 'Special character'].map(
-                        (label, i) => (
-                          <li key={label} className={checks[i] ? 'met' : ''}>
-                            {checks[i] ? '✓ ' : '○ '}
-                            {label}
-                          </li>
-                        ),
-                      )}
-                    </ul>
-                  </div>
-                  <FormField id="confirm" label="Confirm password">
-                    <Input
-                      id="confirm"
-                      name="confirm"
-                      type={visible ? 'text' : 'password'}
-                      autoComplete="new-password"
-                      placeholder="Re-enter your password"
-                      required
-                    />
-                  </FormField>
-                </>
-              ) : (
-                <label className="checkbox-row">
-                  <input
-                    type="checkbox"
-                    checked={remember}
-                    onChange={e => setRemember(e.target.checked)}
+              <div className="password-strength-box">
+                <div className="strength-header">
+                  <span>Password security requirements</span>
+                  <strong style={{ color: strengthColor }}>{strengthLabel}</strong>
+                </div>
+                <div className="strength-track">
+                  <div
+                    className="strength-fill"
+                    style={{
+                      width: `${(score / 4) * 100}%`,
+                      backgroundColor: strengthColor,
+                    }}
                   />
-                  <span>Remember me on this browser</span>
-                </label>
-              )}
+                </div>
+                <ul className="password-rules">
+                  {['8+ characters', 'Letter (a-z)', 'Number (0-9)', 'Special character'].map(
+                    (label, i) => (
+                      <li key={label} className={checks[i] ? 'met' : ''}>
+                        {checks[i] ? '✓ ' : '○ '}
+                        {label}
+                      </li>
+                    ),
+                  )}
+                </ul>
+              </div>
+              <FormField id="confirm" label="Confirm password">
+                <Input
+                  id="confirm"
+                  name="confirm"
+                  type={visible ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  placeholder="Re-enter your password"
+                  required
+                />
+              </FormField>
               {error && <ErrorState>{error}</ErrorState>}
               <Button variant="primary" type="submit" disabled={busy}>
-                {busy
-                  ? register
-                    ? 'Creating account…'
-                    : 'Signing in…'
-                  : register
-                    ? 'Create account'
-                    : 'Sign in'}
+                {busy ? 'Creating account…' : 'Create account'}
               </Button>
               <div className="auth-switch-link">
-                <Link to={register ? routes.login : routes.signup} state={location.state}>
-                  {register ? 'Already registered? Sign in here' : 'Create a campus account'}
+                <Link to={routes.login} state={location.state}>
+                  Already registered? Sign in here
                 </Link>
               </div>
             </form>

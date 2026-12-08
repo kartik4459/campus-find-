@@ -18,9 +18,11 @@ export function Button({ variant = 'secondary', className = '', ...props }: Butt
   return <button type="button" className={`btn btn-${variant} ${className}`.trim()} {...props} />
 }
 
-export function Input({ className = '', ...props }: InputHTMLAttributes<HTMLInputElement>) {
-  return <input className={`control ${className}`.trim()} {...props} />
-}
+export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(
+  function Input({ className = '', ...props }, ref) {
+    return <input ref={ref} className={`control ${className}`.trim()} {...props} />
+  },
+)
 
 export function Select({ className = '', ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
   return <select className={`control ${className}`.trim()} {...props} />
