@@ -11,6 +11,7 @@ export function CampusMap() {
   const [category, filter] = useState('')
   const [status, setStatus] = useState('')
   const [placing, place] = useState(false)
+  const [cursor, setCursor] = useState({ x: 50, y: 50 })
   const [point, setPoint] = useState<{ x: number; y: number } | null>(null)
   const [selected, select] = useState<(typeof pins)[number] | null>(null)
 
@@ -80,12 +81,19 @@ export function CampusMap() {
             </h2>
             <small className="chat-meta">
               {placing
-                ? 'Click anywhere on the campus map to place your found-item pin.'
+                ? 'Click the map or use the arrow keys and Enter to place a found-item pin.'
                 : 'Click a pin for details or zoom to explore zones.'}
             </small>
           </div>
           <div className="report-actions">
-            <Button variant={placing ? 'danger' : 'found'} onClick={() => place(!placing)}>
+            <Button
+              variant={placing ? 'danger' : 'found'}
+              aria-pressed={placing}
+              onClick={() => {
+                setCursor({ x: 50, y: 50 })
+                place(!placing)
+              }}
+            >
               {placing ? 'Cancel pin' : 'Place a found-item pin'}
             </Button>
           </div>
@@ -119,16 +127,35 @@ export function CampusMap() {
             {placing && (
               <button
                 className="placement"
-                aria-label="Choose pin position"
+                aria-label={`Choose pin position, ${cursor.x}% across and ${cursor.y}% down`}
+                onKeyDown={event => {
+                  const offsets: Record<string, [number, number]> = {
+                    ArrowLeft: [-5, 0],
+                    ArrowRight: [5, 0],
+                    ArrowUp: [0, -5],
+                    ArrowDown: [0, 5],
+                  }
+                  const offset = offsets[event.key]
+                  if (!offset) return
+                  event.preventDefault()
+                  setCursor(current => ({
+                    x: Math.min(95, Math.max(5, current.x + offset[0])),
+                    y: Math.min(95, Math.max(5, current.y + offset[1])),
+                  }))
+                }}
                 onClick={e => {
                   const r = e.currentTarget.getBoundingClientRect()
                   setPoint(
                     e.detail
                       ? { x: (100 * (e.clientX - r.left)) / r.width, y: (100 * (e.clientY - r.top)) / r.height }
-                      : { x: 50, y: 50 },
+                      : cursor,
                   )
                 }}
-              />
+              >
+                <span className="map-pin pin-found" style={{ left: cursor.x + '%', top: cursor.y + '%' }}>
+                  <Pin size={14} aria-hidden="true" />
+                </span>
+              </button>
             )}
             {!placing &&
               visible.map(p => (
