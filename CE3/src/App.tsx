@@ -59,7 +59,14 @@ function Protected({ children, admin = false }: { children: React.ReactNode; adm
 function Unavailable({ planned = false }: { planned?: boolean }) {
   return (
     <PageLayout title={planned ? 'Page awaiting migration' : 'Page unavailable'}>
-      <Link to={routes.home}>Return to home</Link>
+      <div className="report-actions">
+        <Link className="action action-primary" to={routes.home}>
+          Return to home
+        </Link>
+        <Link className="action" to={routes.directory}>
+          Explore reports
+        </Link>
+      </div>
     </PageLayout>
   )
 }
