@@ -4,6 +4,8 @@ import {
   type ButtonHTMLAttributes,
   type InputHTMLAttributes,
   type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
+  forwardRef,
   type ReactNode,
 } from 'react'
 import { AlertCircle, CheckCircle2, Inbox, LoaderCircle, Search, X } from 'lucide-react'
@@ -23,6 +25,12 @@ export function Input({ className = '', ...props }: InputHTMLAttributes<HTMLInpu
 export function Select({ className = '', ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
   return <select className={`control ${className}`.trim()} {...props} />
 }
+
+export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(
+  function Textarea({ className = '', ...props }, ref) {
+    return <textarea ref={ref} className={`control ${className}`.trim()} {...props} />
+  },
+)
 
 export function SearchField({
   label,

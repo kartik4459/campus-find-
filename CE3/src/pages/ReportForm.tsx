@@ -1,7 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { PageLayout } from '../layouts/AppLayout'
-import { Badge, Button, Card, FormField, Input, ErrorState } from '../components/ui'
+import { Badge, Button, Card, FormField, Input, ErrorState, Textarea } from '../components/ui'
 import { currentStudent } from '../app/session'
 import { SignInPrompt } from './Dashboard'
 import { routes } from '../app/routes'
@@ -171,8 +171,7 @@ function Wizard({ type }: { type: 'lost' | 'found' }) {
                 <>
                   {field('color', 'Primary color', { placeholder: 'e.g. Black, Blue, Silver' })}
                   <FormField id="description" label="Description">
-                    <textarea
-                      className="control"
+                    <Textarea
                       id="description"
                       required
                       minLength={10}

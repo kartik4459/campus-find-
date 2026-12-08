@@ -27,6 +27,7 @@ import {
   Modal,
   SearchField,
   Select,
+  Textarea,
 } from '../components/ui'
 
 const MEETING_LOCATIONS = [
@@ -466,8 +467,7 @@ function Thread({
           >
             <label>
               Updated identifying details
-              <textarea
-                className="control"
+              <Textarea
                 required
                 minLength={3}
                 value={updatedProof}
@@ -540,9 +540,8 @@ function Thread({
           >
             <label>
               Message
-              <textarea
+              <Textarea
                 ref={inputRef}
-                className="control"
                 required
                 value={draft}
                 onChange={e => write(e.target.value)}
@@ -775,8 +774,7 @@ function Thread({
           >
             <label>
               {reviewAction === 'Reject' ? 'Reason for rejection' : 'Message for the claimant'}
-              <textarea
-                className="control"
+              <Textarea
                 required
                 minLength={3}
                 value={reviewNote}
