@@ -7,6 +7,7 @@ interface AuthContextValue {
   loading: boolean
   login: (email: string, password: string, remember: boolean) => Promise<Student>
   logout: (reason?: string) => void
+  updateUser: (student: Student) => void
 }
 
 export const AuthContext = createContext<AuthContextValue | undefined>(undefined)
@@ -92,8 +93,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null)
   }, [])
 
+  const updateUser = useCallback((student: Student) => {
+    const updatedStudent = { ...student, useremail: student.useremail.trim().toLowerCase() }
+    saveSession(updatedStudent)
+    setUser(updatedStudent)
+  }, [])
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, logout, updateUser }}>
       {children}
     </AuthContext.Provider>
   )

@@ -815,6 +815,117 @@ a.row {
   overflow-wrap: anywhere;
 }
 
+.profile-page-stack {
+  width: min(100%, 58rem);
+  margin-inline: auto;
+}
+
+.profile-page-card {
+  display: grid;
+  gap: var(--s3);
+  padding: clamp(1rem, 3vw, 1.75rem);
+}
+
+.profile-page-hero {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-width: 0;
+  padding-bottom: var(--s3);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.profile-page-avatar {
+  width: 4.25rem;
+  height: 4.25rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  background: linear-gradient(135deg, var(--accent), var(--lost));
+  color: white;
+  font: 700 1.25rem var(--font-display);
+  box-shadow: 0 8px 24px rgba(168, 85, 247, 0.24);
+}
+
+.profile-page-identity {
+  min-width: 0;
+  flex: 1;
+}
+
+.profile-page-identity .eyebrow {
+  margin: 0 0 0.15rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.profile-page-identity h2 {
+  margin: 0 0 0.25rem;
+  font-size: clamp(1.25rem, 3vw, 1.6rem);
+  overflow-wrap: anywhere;
+}
+
+.profile-page-identity > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.profile-details-grid,
+.profile-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.profile-detail-item {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+}
+
+.profile-detail-item > span {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+
+.profile-detail-item strong {
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.profile-edit-form {
+  display: grid;
+  gap: var(--s2);
+}
+
+.profile-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.profile-form-actions button,
+.page-heading-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+}
+
 .notif-list {
   display: grid;
   max-height: 48vh;
@@ -1420,8 +1531,14 @@ html.light-theme .bubble.mine small {
 @media (max-width: 720px) {
   .chat-layout,
   .account-grid,
-  .password-rules {
+  .password-rules,
+  .profile-details-grid,
+  .profile-form-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .profile-page-hero {
+    align-items: flex-start;
+    flex-wrap: wrap;
   }
   .chat-layout.has-active-thread > .card {
     display: none;
