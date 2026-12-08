@@ -1,0 +1,713 @@
+.report-stack {
+  display: grid;
+  gap: var(--s3);
+  min-width: 0;
+}
+
+.report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1);
+  align-items: center;
+}
+
+/* ── Landing Hero (Restored CampusFind Dark/Light Visual Identity) ─────────── */
+.landing-hero {
+  position: relative;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-subtle);
+  background-color: #080711;
+  background-image:
+    linear-gradient(105deg, rgba(8, 7, 17, 0.92) 0%, rgba(16, 14, 32, 0.82) 55%, rgba(8, 7, 17, 0.68) 100%),
+    url('../assets/landing-bg.png');
+  background-size: cover;
+  background-position: center top;
+  padding: clamp(1.75rem, 4vw, 3.25rem);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+
+html.light-theme .landing-hero {
+  background-color: #f8fafc;
+  background-image:
+    linear-gradient(105deg, rgba(255, 255, 255, 0.94) 0%, rgba(248, 250, 252, 0.88) 55%, rgba(241, 245, 249, 0.78) 100%),
+    url('../assets/light.png');
+}
+
+.landing-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.9fr);
+  gap: var(--s4);
+  align-items: center;
+}
+
+.landing-hero-copy {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+}
+
+.hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.85rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--lost);
+  background: var(--lost-soft);
+  border: 1px solid var(--lost-border);
+}
+
+.landing-hero-copy h2 {
+  font-size: clamp(1.75rem, 3.2vw, 2.7rem);
+  line-height: 1.14;
+  margin: 0;
+}
+
+.hero-highlight {
+  background: linear-gradient(90deg, var(--accent), var(--lost));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.landing-hero-copy p {
+  margin: 0;
+  max-width: 34rem;
+  color: var(--body-ink);
+  font-size: 1.02rem;
+}
+
+.hero-match-space {
+  display: grid;
+  gap: 0.85rem;
+  padding: 1.25rem;
+  border-radius: var(--radius);
+  background: rgba(17, 16, 36, 0.84);
+  border: 1px solid var(--border-strong);
+  backdrop-filter: blur(10px);
+}
+
+html.light-theme .hero-match-space {
+  background: rgba(255, 255, 255, 0.9);
+}
+
+.hero-match-space header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.hero-match-space h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.hero-match-nodes {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.hero-match-node {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  color: var(--ink);
+}
+
+.hero-match-node:hover {
+  border-color: var(--border-strong);
+  text-decoration: none;
+}
+
+.hero-match-node small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+/* ── Section Headers & Workflow Steps ──────────────────────────────────────── */
+.section-head {
+  display: grid;
+  gap: 0.35rem;
+  margin-bottom: var(--s2);
+}
+
+.section-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.section-head h2 {
+  margin: 0;
+  font-size: clamp(1.25rem, 2vw, 1.55rem);
+}
+
+.section-head p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.workflow-grid {
+  display: grid;
+  gap: var(--s2);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.workflow-card {
+  display: grid;
+  gap: 0.55rem;
+  align-content: start;
+  padding: 1.15rem;
+  border-radius: var(--radius);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow);
+}
+
+.workflow-step-num {
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.workflow-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-sm);
+  display: grid;
+  place-items: center;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.workflow-card h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.workflow-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+/* ── Campus Insights & FAQ ─────────────────────────────────────────────────── */
+.insights-grid {
+  display: grid;
+  gap: var(--s2);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.insight-bars {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.insight-bar-row {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.insight-bar-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.88rem;
+}
+
+.insight-bar-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  overflow: hidden;
+}
+
+.insight-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent), var(--lost));
+}
+
+.faq-list {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.faq-item {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  padding: 0.85rem 1rem;
+}
+
+.faq-item summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.faq-item p {
+  margin: 0.65rem 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* ── Stat Cards & Dashboard Asymmetric Layout ──────────────────────────────── */
+.summary-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  background: linear-gradient(125deg, #161332, #261b4d 60%, #102a3c);
+  border: 1px solid var(--border-strong);
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border-radius: var(--radius);
+  color: #ffffff;
+}
+
+html.light-theme .summary-banner {
+  background: linear-gradient(125deg, #4c1d95, #5b21b6 55%, #0e7490);
+}
+
+.summary-banner h2 {
+  color: #ffffff;
+  font-size: clamp(1.35rem, 2.5vw, 1.85rem);
+  margin: 0 0 0.25rem;
+}
+
+.summary-banner p {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 0.92rem;
+}
+
+.stat-grid {
+  display: grid;
+  gap: var(--s2);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr));
+}
+
+.stat-card-content {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.stat-icon-box {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.stat-icon-lost {
+  background: var(--lost-soft);
+  color: var(--lost);
+}
+
+.stat-icon-found {
+  background: var(--found-soft);
+  color: var(--found);
+}
+
+.stat-icon-warning {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.stat-grid p {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.stat {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  line-height: 1.15;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.dashboard-columns {
+  display: grid;
+  gap: var(--s3);
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  align-items: start;
+}
+
+.dashboard-col {
+  display: grid;
+  gap: var(--s3);
+  min-width: 0;
+}
+
+/* ── Report Filter Bar & Premium Report Cards ──────────────────────────────── */
+.report-filters {
+  display: grid;
+  gap: var(--s2);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  margin-block: var(--s2);
+  padding: 0.85rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+}
+
+.report-grid {
+  display: grid;
+  gap: var(--s2);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+}
+
+.item-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.65rem;
+  padding: 0.9rem;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  transition: border-color 150ms ease, transform 150ms ease;
+}
+
+.item-card:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-2px);
+}
+
+.item-card-media {
+  position: relative;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--bg-canvas);
+}
+
+.item-image {
+  width: 100%;
+  height: 10.5rem;
+  object-fit: cover;
+  display: block;
+  background: var(--bg-canvas);
+  border-radius: var(--radius-sm);
+}
+
+.item-card-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.item-card-title {
+  margin: 0;
+  font-size: 1.02rem;
+  color: var(--ink);
+}
+
+.item-card-meta {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.item-card p {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--body-ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.item-card-footer {
+  margin-top: auto;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.fallback {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+
+/* ── Interactive Campus Map & Directory Split ──────────────────────────────── */
+.map-split-grid {
+  display: grid;
+  gap: var(--s3);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  align-items: start;
+}
+
+.map-pin-list {
+  display: grid;
+  gap: 0.55rem;
+  max-height: 24rem;
+  overflow: auto;
+  margin-top: var(--s2);
+}
+
+.map-pin-item {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--accent);
+  background: var(--bg-elevated);
+  text-align: left;
+  color: var(--body-ink);
+  cursor: pointer;
+}
+
+.map-pin-item.pin-lost {
+  border-left-color: var(--lost);
+}
+
+.map-pin-item.pin-found {
+  border-left-color: var(--found);
+}
+
+.map-pin-item:hover {
+  border-color: var(--border-strong);
+}
+
+.map-pin-item strong {
+  color: var(--ink);
+}
+
+.map-pin-item small {
+  color: var(--muted);
+}
+
+.map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+  margin-bottom: var(--s1);
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.legend-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  margin-right: 0.35rem;
+}
+
+.legend-lost {
+  background: var(--lost);
+}
+
+.legend-found {
+  background: var(--found);
+}
+
+.map-scroll {
+  max-height: 26rem;
+  overflow: auto;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: #050710;
+}
+
+.map-scroll img {
+  display: block;
+}
+
+.pin-layer {
+  position: relative;
+}
+
+.pin-layer img {
+  width: 100%;
+}
+
+.map-pin {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  display: grid;
+  place-items: center;
+  border: 2px solid #ffffff;
+  border-radius: 999px;
+  width: 28px;
+  height: 28px;
+  color: #ffffff;
+  background: var(--accent);
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
+}
+
+.map-pin.pin-lost {
+  background: var(--lost);
+}
+
+.map-pin.pin-found {
+  background: var(--found);
+}
+
+.placement {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(168, 85, 247, 0.08);
+  border: 2px dashed var(--accent);
+  cursor: crosshair;
+}
+
+/* ── 5-Step Reporting Wizard Stepper ───────────────────────────────────────── */
+.wizard-container {
+  max-width: 48rem;
+  margin: 0 auto;
+}
+
+.form-steps {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.5rem;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 var(--s3);
+}
+
+.form-steps li {
+  min-width: 0;
+}
+
+.form-steps button {
+  width: 100%;
+  min-height: 44px;
+  display: grid;
+  justify-items: center;
+  gap: 0.15rem;
+  padding: 0.45rem 0.35rem;
+  font-size: 0.76rem;
+  white-space: normal;
+  text-align: center;
+}
+
+.form-steps [aria-current='step'] button {
+  color: #ffffff;
+  background: linear-gradient(135deg, var(--accent), #7e22ce);
+  border-color: transparent;
+}
+
+.wizard-switch-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  margin-bottom: var(--s2);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+}
+
+.wizard-review-grid {
+  display: grid;
+  gap: 0.65rem;
+  padding: 1rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+}
+
+.report-stack textarea {
+  min-height: 7rem;
+  resize: vertical;
+}
+
+/* ── Match Engine Scores & Breakdown ───────────────────────────────────────── */
+.match-score-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.8rem;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 700;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid var(--border-strong);
+}
+
+.match-score-pill.score-high {
+  background: var(--found-soft);
+  color: var(--found);
+  border-color: var(--found-border);
+}
+
+.match-score-pill.score-good {
+  background: var(--lost-soft);
+  color: var(--lost);
+  border-color: var(--lost-border);
+}
+
+.breakdown-grid {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.65rem;
+}
+
+.breakdown-row {
+  display: grid;
+  gap: 0.2rem;
+  font-size: 0.84rem;
+}
+
+/* ── Responsive Adjustments ────────────────────────────────────────────────── */
+@media (max-width: 960px) {
+  .landing-hero-grid,
+  .dashboard-columns,
+  .map-split-grid,
+  .insights-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .workflow-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .workflow-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .form-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

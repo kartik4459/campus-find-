@@ -1,0 +1,10 @@
+node_modules/
+.cache/
+dist/
+.env.local
+
+# Generated test output
+/test-results/
+/playwright-report/
+/blob-report/
+/coverage/
