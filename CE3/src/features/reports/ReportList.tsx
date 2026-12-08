@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { Package } from 'lucide-react'
 import { type Report } from '../../api/reports'
 import { routes } from '../../app/routes'
-import { currentStudent } from '../../app/session'
+import { useAuth } from '../../app/AuthContext'
 import {
   Badge,
   Button,
@@ -31,7 +31,7 @@ function reportTime(report: Report) {
 }
 
 export function ReportList({ compact = false, email }: { compact?: boolean; email?: string }) {
-  const student = currentStudent()
+  const { user: student } = useAuth()
   const { data: rows, error, retry } = useReports(email)
   const [search, setSearch] = useState('')
   const [filters, setFilters] = useState(initialFilters)

@@ -14,7 +14,8 @@ import {
 } from '../api/conversations'
 import { approved, type Claim } from '../api/workflows'
 import { routes } from '../app/routes'
-import { currentStudent, type Student } from '../app/session'
+import type { Student } from '../app/session'
+import { useAuth } from '../app/AuthContext'
 import { PageLayout } from '../layouts/AppLayout'
 import {
   Badge,
@@ -46,7 +47,8 @@ function displayNameFor(email: string | undefined, accounts: Account[]) {
 }
 
 export function ChatPage() {
-  const user = currentStudent()!
+  const { user: authenticatedUser } = useAuth()
+  const user = authenticatedUser!
   const [params] = useSearchParams()
   const id = params.get('chatId')
   const [data, setData] = useState<Awaited<ReturnType<typeof inbox>>>()

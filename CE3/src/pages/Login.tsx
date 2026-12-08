@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useLocation, useNavigate, useOutletContext } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Lock, LogIn, Mail } from 'lucide-react'
-import { login } from '../api/accounts'
 import { ApiError } from '../api/core'
 import { validateEmail, validateLoginPassword } from '../app/authValidation'
 import { routes } from '../app/routes'
-import { consumeSessionNotice, saveSession, type Student } from '../app/session'
+import { consumeSessionNotice } from '../app/session'
+import { useAuth } from '../app/AuthContext'
 import {
   AuthSplitLayout,
   AuthSubmitButton,
@@ -20,7 +20,7 @@ type FieldErrors = {
 }
 
 export function Login() {
-  const activeUser = useOutletContext<Student | null>()
+  const { user: activeUser, login: authenticate } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [remember, setRemember] = useState(true)
@@ -98,19 +98,12 @@ export function Login() {
     submitting.current = true
     setBusy(true)
     try {
-      const response = await login({
-        email: email.trim().toLowerCase(),
-        password,
-      })
-      if (!response?.user?.useremail) {
-        throw new Error('Unexpected response from authentication server.')
-      }
-      saveSession(response.user, { remember })
+      const user = await authenticate(email.trim().toLowerCase(), password, remember)
       const dest = (location.state as { from?: unknown } | null)?.from
       navigate(typeof dest === 'string' && /^\/(?![/\\])/.test(dest) ? dest : routes.home, {
         replace: true,
         state: {
-          notice: `Welcome back, ${response.user.username}.`,
+          notice: `Welcome back, ${user.username}.`,
         },
       })
     } catch (err) {
@@ -120,6 +113,8 @@ export function Login() {
         setSubmitError('CampusFind could not sign you in right now. Please try again later.')
       } else if (err instanceof ApiError) {
         setSubmitError(err.message)
+      } else if (err instanceof Error && err.message.includes('incomplete sign-in response')) {
+        setSubmitError('CampusFind could not confirm your sign-in. Please try again.')
       } else {
         setSubmitError('Unable to reach CampusFind. Check your connection and try again.')
       }

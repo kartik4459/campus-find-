@@ -10,10 +10,11 @@ import {
   User,
   Zap,
 } from 'lucide-react'
-import { listAccounts, updateAccount } from '../api/accounts'
+import { updateAccount } from '../api/accounts'
 import { api } from '../api/core'
 import type { Conversation } from '../api/conversations'
-import { currentStudent, isAdminEmail, logout, saveSession, type Student } from '../app/session'
+import { saveSession, type Student } from '../app/session'
+import { useAuth } from '../app/AuthContext'
 import { navigation, routes } from '../app/routes'
 import { currentTheme, toggleTheme, type ThemeMode } from '../app/theme'
 import logoImg from '../assets/campusfind-logo.png'
@@ -97,10 +98,11 @@ function Navigation({
 }
 
 export function Sidebar({ unreadChats = 0 }: { unreadChats?: number }) {
+  const { user } = useAuth()
   return (
     <aside className="sidebar">
       <Brand />
-      <Navigation student={currentStudent()} unreadChats={unreadChats} />
+      <Navigation student={user} unreadChats={unreadChats} />
     </aside>
   )
 }
@@ -125,63 +127,17 @@ export function AppLayout() {
     if (!hash) mainRef.current?.focus({ preventScroll: true })
   }, [pathname, hash])
   const navigate = useNavigate()
-  const [, sync] = useState(0)
+  const { user: student, logout } = useAuth()
 
   useEffect(() => {
-    const update = () => sync(n => n + 1)
     const syncTheme = () => setTheme(currentTheme())
-    window.addEventListener('storage', update)
-    window.addEventListener('campus-session', update)
     window.addEventListener('campus-theme', syncTheme)
     return () => {
-      window.removeEventListener('storage', update)
-      window.removeEventListener('campus-session', update)
       window.removeEventListener('campus-theme', syncTheme)
     }
   }, [])
 
-  const student = currentStudent()
   const studentEmail = student?.useremail || ''
-
-  // Verify active session against backend users
-  useEffect(() => {
-    if (!studentEmail) return
-    const controller = new AbortController()
-    listAccounts(controller.signal)
-      .then(({ users }) => {
-        if (controller.signal.aborted) return
-        const match = users.find(u => u.useremail?.trim().toLowerCase() === studentEmail)
-        if (!match) {
-          logout('Your account is no longer active. Please sign in again.')
-          return
-        }
-        if (match.banned) {
-          logout('This account has been suspended. Contact an administrator.')
-          return
-        }
-        const resolvedAdmin = Boolean(match.isAdmin) || isAdminEmail(studentEmail)
-        if (
-          match.username !== student?.username ||
-          match.contactPhone !== student?.contactPhone ||
-          match.studentId !== student?.studentId ||
-          match.department !== student?.department ||
-          resolvedAdmin !== Boolean(student?.isAdmin)
-        ) {
-          saveSession({
-            username: match.username,
-            useremail: studentEmail,
-            contactPhone: match.contactPhone,
-            studentId: match.studentId,
-            department: match.department,
-            isAdmin: resolvedAdmin,
-          })
-        }
-      })
-      .catch(() => {
-        /* Keep cached session if backend is temporarily unreachable */
-      })
-    return () => controller.abort()
-  }, [studentEmail, pathname])
 
   // Load unread notification & message counts when signed in
   useEffect(() => {

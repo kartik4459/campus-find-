@@ -2,17 +2,17 @@ import { lazy, Suspense } from 'react'
 import { ForgotPassword } from './pages/ForgotPassword'
 import { Login } from './pages/Login'
 import { Signup } from './pages/Signup'
-import type { Student } from './app/session'
 import { Matches } from './pages/Matches'
 import { MyReports } from './pages/MyReports'
 import { ReportForm } from './pages/ReportForm'
 import { CampusDirectory } from './pages/CampusDirectory'
 import { Dashboard } from './pages/Dashboard'
-import { BrowserRouter, Link, Navigate, Route, Routes, useOutletContext, useLocation } from 'react-router-dom'
+import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AppLayout, PageLayout } from './layouts/AppLayout'
 import { Directory, Overview } from './pages/Workspace'
 import { legacyRoutes, routes } from './app/routes'
 import { EmptyState, LoadingState } from './components/ui'
+import { AuthProvider, useAuth } from './app/AuthContext'
 
 const Admin = lazy(() => import('./pages/Admin').then(module => ({ default: module.Admin })))
 const ChatPage = lazy(() => import('./pages/Chat').then(module => ({ default: module.ChatPage })))
@@ -25,8 +25,9 @@ function LegacyRedirect({ to, found }: { to: string; found: boolean }) {
 }
 
 function Protected({ children, admin = false }: { children: React.ReactNode; admin?: boolean }) {
-  const user = useOutletContext<Student | null>()
+  const { user, loading } = useAuth()
   const location = useLocation()
+  if (loading) return <LoadingState>Restoring your session…</LoadingState>
   if (!user) {
     return (
       <Navigate
@@ -120,22 +121,24 @@ const screens = new Map<string, React.ReactNode>([
 
 export default function App() {
   return (
-    <BrowserRouter basename={import.meta.env.BASE_URL}>
-      <Routes>
-        <Route element={<AppLayout />}>
-          {Object.values(routes).map(path => (
-            <Route key={path} path={path} element={screens.get(path) ?? <Unavailable planned />} />
-          ))}
-          {Object.entries(legacyRoutes).map(([alias, to]) => (
-            <Route
-              key={alias}
-              path={alias}
-              element={<LegacyRedirect to={to} found={alias === 'report-found.html'} />}
-            />
-          ))}
-          <Route path="*" element={<Unavailable />} />
-        </Route>
-      </Routes>
-    </BrowserRouter>
+    <AuthProvider>
+      <BrowserRouter basename={import.meta.env.BASE_URL}>
+        <Routes>
+          <Route element={<AppLayout />}>
+            {Object.values(routes).map(path => (
+              <Route key={path} path={path} element={screens.get(path) ?? <Unavailable planned />} />
+            ))}
+            {Object.entries(legacyRoutes).map(([alias, to]) => (
+              <Route
+                key={alias}
+                path={alias}
+                element={<LegacyRedirect to={to} found={alias === 'report-found.html'} />}
+              />
+            ))}
+            <Route path="*" element={<Unavailable />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
   )
 }

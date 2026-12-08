@@ -1,12 +1,12 @@
 import { Link } from 'react-router-dom'
 import { routes } from '../app/routes'
-import { currentStudent } from '../app/session'
+import { useAuth } from '../app/AuthContext'
 import { ReportList } from '../features/reports/ReportList'
 import { PageLayout } from '../layouts/AppLayout'
 import { ReportActions, SignInPrompt } from './Dashboard'
 
 export function MyReports() {
-  const user = currentStudent()
+  const { user } = useAuth()
   return (
     <PageLayout
       title="My Reports"

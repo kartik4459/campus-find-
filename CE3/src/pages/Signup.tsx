@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useLocation, useNavigate, useOutletContext } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Mail, ShieldCheck, User, UserPlus } from 'lucide-react'
 import { signup } from '../api/accounts'
 import { ApiError } from '../api/core'
@@ -11,7 +11,8 @@ import {
   validateSignupPassword,
 } from '../app/authValidation'
 import { routes } from '../app/routes'
-import { consumeSessionNotice, saveSession, type Student } from '../app/session'
+import { consumeSessionNotice, saveSession } from '../app/session'
+import { useAuth } from '../app/AuthContext'
 import {
   AuthSplitLayout,
   AuthSubmitButton,
@@ -26,7 +27,7 @@ type FieldErrors = Partial<Record<SignupField, string>>
 type TouchedFields = Record<SignupField, boolean>
 
 export function Signup() {
-  const activeUser = useOutletContext<Student | null>()
+  const { user: activeUser } = useAuth()
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
