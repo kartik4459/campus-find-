@@ -6,15 +6,7 @@ import { consumeSessionNotice, saveSession, type Student } from '../app/session'
 import { routes } from '../app/routes'
 import { Button, Card, Input, FormField, Select, ErrorState, Notice } from '../components/ui'
 
-export const departments: readonly [string, string][] = [
-  ['Computer Science', 'Computer Science & IT'],
-  ['Engineering', 'Engineering (Mech/Elec/Civil)'],
-  ['Business & MBA', 'Business & Administration'],
-  ['Sciences', 'Natural Sciences'],
-  ['Humanities & Arts', 'Humanities & Arts'],
-  ['Medicine', 'Medicine & Health Sciences'],
-  ['Other', 'Other Course'],
-]
+import { departments } from '../app/departments'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const PHONE_RE = /^\+?[0-9\s-]{8,}$/

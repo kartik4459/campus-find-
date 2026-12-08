@@ -19,7 +19,7 @@ import { navigation, routes } from '../app/routes'
 import { currentTheme, toggleTheme, type ThemeMode } from '../app/theme'
 import logoImg from '../assets/campusfind-logo.png'
 import { Badge, Button, EmptyState, ErrorState, FormField, Input, Modal, Notice, Select } from '../components/ui'
-import { departments } from '../pages/Auth'
+import { departments } from '../app/departments'
 
 interface AppNotification {
   id: string
