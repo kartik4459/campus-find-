@@ -52,22 +52,31 @@ export function DashboardInbox({
   const [decision, decide] = useState('Approve')
   const [notifTab, setNotifTab] = useState<NotifTab>('all')
 
+  const showNotifs = section !== 'claims'
+  const showClaims = section !== 'notifications'
+
+  useEffect(() => {
+    const refreshActivity = () => refresh(n => n + 1)
+    window.addEventListener('campus-notifications', refreshActivity)
+    return () => window.removeEventListener('campus-notifications', refreshActivity)
+  }, [])
+
   useEffect(() => {
     const c = new AbortController()
     Promise.all([
-      workflows(email, c.signal),
-      api<{ notifications: Message[] }>(
+      showClaims ? workflows(email, c.signal) : undefined,
+      showNotifs ? api<{ notifications: Message[] }>(
         'notifications?email=' + encodeURIComponent(email),
         'GET',
         undefined,
         c.signal,
-      ),
+      ) : undefined,
     ])
       .then(([flow, result]) => {
         if (!c.signal.aborted) {
           setInbox({
-            claims: flow.claims,
-            messages: result.notifications
+            claims: flow?.claims ?? [],
+            messages: (result?.notifications ?? [])
               .filter(n => n.recipientEmail?.trim().toLowerCase() === email.trim().toLowerCase())
               .sort((a, b) => {
                 const ta = new Date(a.timestamp || a.date || 0).getTime() || 0
@@ -81,7 +90,7 @@ export function DashboardInbox({
         if (!c.signal.aborted) setError('Could not load account activity.')
       })
     return () => c.abort()
-  }, [email, revision])
+  }, [email, revision, showClaims, showNotifs])
 
   async function run(work: () => Promise<unknown>) {
     if (busy) return
@@ -90,7 +99,6 @@ export function DashboardInbox({
     try {
       await work()
       select(null)
-      refresh(n => n + 1)
       window.dispatchEvent(new Event('campus-notifications'))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Request failed.')
@@ -173,8 +181,6 @@ export function DashboardInbox({
       return true
     }) || []
 
-  const showNotifs = section === 'all' || section === 'notifications'
-  const showClaims = section === 'all' || section === 'claims'
 
   return (
     <>
