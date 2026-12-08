@@ -75,7 +75,7 @@ function Navigation({
       {links.map(({ to, label, icon: Icon, admin }) => (
         <NavLink
           key={to}
-          end={to === routes.home}
+          end
           to={to}
           onClick={onSelect}
           className={({ isActive }) =>
