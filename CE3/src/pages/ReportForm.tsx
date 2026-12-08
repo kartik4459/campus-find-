@@ -43,7 +43,7 @@ function Wizard({ type }: { type: 'lost' | 'found' }) {
   const [error, setError] = useState('')
   const [id] = useState(() => 'REP-' + crypto.randomUUID())
   const navigate = useNavigate()
-  const form = useRef<HTMLFormElement>(null)
+  const photoInput = useRef<HTMLInputElement>(null)
 
   function field(key: keyof typeof initial, label: string, options: React.InputHTMLAttributes<HTMLInputElement> = {}) {
     const values = choices[key as keyof typeof choices]
@@ -96,7 +96,9 @@ function Wizard({ type }: { type: 'lost' | 'found' }) {
         imageFeatures: image ? await extractImageFeatures(image) : null,
         status: 'Searching',
       })
-      navigate(routes.matches + '?id=' + encodeURIComponent(report.id))
+      navigate(routes.matches + '?id=' + encodeURIComponent(report.id), {
+        state: { notice: 'Your report was submitted. Possible matches are shown below.' },
+      })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save report.')
     } finally {
@@ -109,18 +111,39 @@ function Wizard({ type }: { type: 'lost' | 'found' }) {
     setStep(next)
   }
 
+  function clearPhotoInput() {
+    if (photoInput.current) photoInput.current.value = ''
+  }
+
   function upload(file?: File) {
-    if (!file) return
+    if (!file || busy) return
     setError('')
     if (!file.type.startsWith('image/')) {
+      clearPhotoInput()
       setError('Choose an image file.')
       return
     }
+
     const reader = new FileReader()
     setBusy(true)
-    reader.onload = () => setImage(String(reader.result))
-    reader.onerror = () => setError('Unable to read image.')
-    reader.onloadend = () => setBusy(false)
+    const rejectPhoto = () => {
+      clearPhotoInput()
+      setError('Unable to preview this image. Choose another photo.')
+      setBusy(false)
+    }
+    reader.onload = async () => {
+      const source = String(reader.result)
+      const preview = new Image()
+      preview.src = source
+      try {
+        await preview.decode()
+        setImage(source)
+        setBusy(false)
+      } catch {
+        rejectPhoto()
+      }
+    }
+    reader.onerror = rejectPhoto
     reader.readAsDataURL(file)
   }
 
@@ -176,7 +199,7 @@ function Wizard({ type }: { type: 'lost' | 'found' }) {
               ))}
             </ol>
 
-            <form className="report-stack" ref={form} onSubmit={submit}>
+            <form className="report-stack" onSubmit={submit}>
               {step === 0 && (
                 <>
                   {field('itemName', 'Item name', {
@@ -224,7 +247,9 @@ function Wizard({ type }: { type: 'lost' | 'found' }) {
               {step === 3 && (
                 <>
                   <FormField id="photo" label="Item photo (optional)">
-                    <Input
+                    <input
+                      ref={photoInput}
+                      className="control"
                       id="photo"
                       type="file"
                       accept="image/*"
@@ -237,9 +262,11 @@ function Wizard({ type }: { type: 'lost' | 'found' }) {
                       <img className="item-image" src={image} alt="Your upload" />
                       <Button
                         variant="danger"
+                        disabled={busy}
                         onClick={() => {
                           setImage('')
-                          form.current?.reset()
+                          clearPhotoInput()
+                          setError('')
                         }}
                       >
                         Remove photo
