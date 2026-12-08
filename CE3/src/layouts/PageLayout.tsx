@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 
 export function PageLayout({
   title,
@@ -11,6 +11,14 @@ export function PageLayout({
   children: ReactNode
   actions?: ReactNode
 }) {
+  useEffect(() => {
+    const previousTitle = document.title
+    document.title = title === 'CampusFind' ? title : `${title} | CampusFind`
+    return () => {
+      document.title = previousTitle
+    }
+  }, [title])
+
   return (
     <article className="page">
       <header className="page-heading">
