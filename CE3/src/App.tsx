@@ -1,6 +1,5 @@
+import { lazy, Suspense } from 'react'
 import { Auth } from './pages/Auth'
-import { Admin } from './pages/Admin'
-import { ChatPage } from './pages/Chat'
 import type { Student } from './app/session'
 import { Matches } from './pages/Matches'
 import { MyReports } from './pages/MyReports'
@@ -11,7 +10,10 @@ import { BrowserRouter, Link, Navigate, Route, Routes, useOutletContext, useLoca
 import { AppLayout, PageLayout } from './layouts/AppLayout'
 import { Directory, Overview } from './pages/Workspace'
 import { legacyRoutes, routes } from './app/routes'
-import { EmptyState } from './components/ui'
+import { EmptyState, LoadingState } from './components/ui'
+
+const Admin = lazy(() => import('./pages/Admin').then(module => ({ default: module.Admin })))
+const ChatPage = lazy(() => import('./pages/Chat').then(module => ({ default: module.ChatPage })))
 
 function LegacyRedirect({ to, found }: { to: string; found: boolean }) {
   const { search, hash } = useLocation()
@@ -69,13 +71,17 @@ const screens = new Map<string, React.ReactNode>([
   [
     routes.chat,
     <Protected>
-      <ChatPage />
+      <Suspense fallback={<LoadingState>Loading messages?</LoadingState>}>
+        <ChatPage />
+      </Suspense>
     </Protected>,
   ],
   [
     routes.admin,
     <Protected admin>
-      <Admin />
+      <Suspense fallback={<LoadingState>Loading the admin console?</LoadingState>}>
+        <Admin />
+      </Suspense>
     </Protected>,
   ],
   [routes.matches, <Matches />],
