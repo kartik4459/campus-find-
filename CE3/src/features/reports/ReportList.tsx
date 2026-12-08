@@ -18,23 +18,28 @@ import {
 import { OwnerActions } from './OwnerActions'
 import { useReports } from './useReports'
 
+const initialFilters = { type: '', category: '', status: '' }
+
 export function ReportList({ compact = false, email }: { compact?: boolean; email?: string }) {
   const student = currentStudent()
   const { data: rows, error, retry } = useReports(email)
   const [search, setSearch] = useState('')
-  const [filters, setFilters] = useState({ type: '', category: '', status: '' })
+  const [filters, setFilters] = useState(initialFilters)
   const [selected, select] = useState<Report | null>(null)
 
-  const filtered = rows?.filter(
-    r =>
-      [r.itemName, r.description, r.zone, r.category, r.type, r.color]
-        .join(' ')
-        .toLowerCase()
-        .includes(search.trim().toLowerCase()) &&
+  const terms = search.toLowerCase().trim().split(/\s+/).filter(Boolean)
+  const hasFilters = terms.length > 0 || Object.values(filters).some(Boolean)
+  const filtered = rows?.filter(r => {
+    const searchable = [r.itemName, r.description, r.zone, r.category, r.type, r.color]
+      .join(' ')
+      .toLowerCase()
+    return (
+      terms.every(term => searchable.includes(term)) &&
       (!filters.type || r.type === filters.type) &&
       (!filters.category || r.category === filters.category) &&
-      (!filters.status || r.status === filters.status),
-  )
+      (!filters.status || r.status === filters.status)
+    )
+  })
   const visible = compact ? filtered?.slice(0, 6) : filtered
 
   return (
@@ -72,7 +77,21 @@ export function ReportList({ compact = false, email }: { compact?: boolean; emai
               ))}
             </Select>
           ))}
+          {hasFilters && (
+            <Button onClick={() => {
+              setSearch('')
+              setFilters(initialFilters)
+            }}>
+              Clear search and filters
+            </Button>
+          )}
         </div>
+      )}
+
+      {!compact && visible && (
+        <p className="item-card-meta" role="status">
+          {visible.length} of {rows?.length ?? 0} reports
+        </p>
       )}
 
       {error ? (
@@ -152,6 +171,9 @@ export function ReportList({ compact = false, email }: { compact?: boolean; emai
               {[selected.color, selected.zone, selected.date].filter(Boolean).join(' · ')}
             </p>
             <p>{selected.description}</p>
+            {(selected.postedBy || selected.contactName) && (
+              <small className="item-card-meta">Reported by {selected.postedBy || selected.contactName}</small>
+            )}
             <Link className="action action-primary" to={routes.matches + '?id=' + encodeURIComponent(selected.id)}>
               View matches
             </Link>
