@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { listAccounts, login as loginRequest } from '../api/accounts'
 import { currentStudent, isAdminEmail, logout as clearSession, saveSession, type Student } from './session'
 
-interface AuthContextValue {
+export interface AuthContextValue {
   user: Student | null
   loading: boolean
   login: (email: string, password: string, remember: boolean) => Promise<Student>

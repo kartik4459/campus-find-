@@ -26,7 +26,7 @@ function LegacyRedirect({ to, found }: { to: string; found: boolean }) {
   return <Navigate replace to={{ pathname: to, search: params.toString(), hash }} />
 }
 
-function Protected({ children, admin = false }: { children: React.ReactNode; admin?: boolean }) {
+export function Protected({ children, admin = false }: { children: React.ReactNode; admin?: boolean }) {
   const { user, loading } = useAuth()
   const location = useLocation()
   if (loading) return <LoadingState>Restoring your session…</LoadingState>
