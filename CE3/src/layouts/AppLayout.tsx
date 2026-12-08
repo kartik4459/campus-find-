@@ -391,12 +391,14 @@ export function AppLayout() {
             <div className="report-actions">
               <Button
                 variant={notifFilter === 'all' ? 'primary' : 'secondary'}
+                aria-pressed={notifFilter === 'all'}
                 onClick={() => setNotifFilter('all')}
               >
                 All ({notifications.length})
               </Button>
               <Button
                 variant={notifFilter === 'unread' ? 'primary' : 'secondary'}
+                aria-pressed={notifFilter === 'unread'}
                 onClick={() => setNotifFilter('unread')}
               >
                 Unread ({unreadNotifs})
