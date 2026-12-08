@@ -362,6 +362,7 @@ html.light-theme .nav-item-link.active {
 }
 
 .app-main {
+  scroll-margin-block-start: 5rem;
   flex: 1;
   width: 100%;
 }
