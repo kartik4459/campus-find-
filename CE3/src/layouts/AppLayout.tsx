@@ -1,5 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
-export { PageLayout } from './PageLayout'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   Bell,
@@ -20,6 +19,8 @@ import { currentTheme, toggleTheme, type ThemeMode } from '../app/theme'
 import logoImg from '../assets/campusfind-logo.png'
 import { Badge, Button, EmptyState, ErrorState, FormField, Input, Modal, Notice, Select } from '../components/ui'
 import { departments } from '../app/departments'
+
+export { PageLayout } from './PageLayout'
 
 interface AppNotification {
   id: string
@@ -114,7 +115,15 @@ export function AppLayout() {
   const [notifBusy, setNotifBusy] = useState(false)
   const [notifError, setNotifError] = useState('')
   const [theme, setTheme] = useState<ThemeMode>(() => currentTheme())
-  const { pathname, state } = useLocation()
+  const { pathname, hash, state } = useLocation()
+  const mainRef = useRef<HTMLElement>(null)
+  const previousPath = useRef(pathname)
+
+  useEffect(() => {
+    if (previousPath.current === pathname) return
+    previousPath.current = pathname
+    if (!hash) mainRef.current?.focus({ preventScroll: true })
+  }, [pathname, hash])
   const navigate = useNavigate()
   const [, sync] = useState(0)
 
@@ -339,7 +348,7 @@ export function AppLayout() {
         </div>
       </header>
 
-      <main id="content" className="app-main" tabIndex={-1}>
+      <main id="content" className="app-main" ref={mainRef} tabIndex={-1}>
         {state?.notice && (
           <div className="page-notice-wrap">
             <Notice>{state.notice}</Notice>
