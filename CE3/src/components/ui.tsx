@@ -127,7 +127,15 @@ export function Modal({
     return () => dialog.close()
   }, [])
   return (
-    <dialog className="modal" ref={ref} aria-label={title} onCancel={close}>
+    <dialog
+      className="modal"
+      ref={ref}
+      aria-label={title}
+      onCancel={event => {
+        event.preventDefault()
+        close()
+      }}
+    >
       <header>
         <h2>{title}</h2>
         <Button aria-label={'Close ' + title} onClick={close}>
