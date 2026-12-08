@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate, useOutletContext } from 'react-router-dom'
 import { Lock, LogIn, Mail } from 'lucide-react'
 import { login } from '../api/accounts'
+import { ApiError } from '../api/core'
 import { validateEmail, validateLoginPassword } from '../app/authValidation'
 import { routes } from '../app/routes'
 import { consumeSessionNotice, saveSession, type Student } from '../app/session'
@@ -28,6 +29,7 @@ export function Login() {
   const [submitError, setSubmitError] = useState('')
   const [sessionNotice, setSessionNotice] = useState('')
   const [busy, setBusy] = useState(false)
+  const submitting = useRef(false)
 
   const emailRef = useRef<HTMLInputElement>(null)
   const passwordRef = useRef<HTMLInputElement>(null)
@@ -73,7 +75,7 @@ export function Login() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (busy) return
+    if (submitting.current) return
 
     const nextErrors: FieldErrors = {
       email: validateEmail(email),
@@ -93,6 +95,7 @@ export function Login() {
       return
     }
 
+    submitting.current = true
     setBusy(true)
     try {
       const response = await login({
@@ -111,8 +114,17 @@ export function Login() {
         },
       })
     } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : 'Unable to sign in. Please try again.')
+      if (err instanceof ApiError && err.status === 401) {
+        setSubmitError('The email or password is incorrect. Check your details and try again.')
+      } else if (err instanceof ApiError && err.status >= 500) {
+        setSubmitError('CampusFind could not sign you in right now. Please try again later.')
+      } else if (err instanceof ApiError) {
+        setSubmitError(err.message)
+      } else {
+        setSubmitError('Unable to reach CampusFind. Check your connection and try again.')
+      }
     } finally {
+      submitting.current = false
       setBusy(false)
     }
   }
