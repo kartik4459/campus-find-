@@ -4,7 +4,8 @@ import { chatForMatch, contactMatch, findMatches, type RankedMatch } from '../ap
 import { type Report } from '../api/reports'
 import { approved, workflows, type Workflows } from '../api/workflows'
 import { routes } from '../app/routes'
-import { currentStudent, type Student } from '../app/session'
+import type { Student } from '../app/session'
+import { useAuth } from '../app/AuthContext'
 import {
   Badge,
   Button,
@@ -23,7 +24,7 @@ import { PageLayout } from '../layouts/AppLayout'
 export function Matches() {
   const { data, error, retry } = useReports()
   const [params, setParams] = useSearchParams()
-  const user = currentStudent()
+  const { user } = useAuth()
   const mine =
     data?.filter(r => user && r.postedByEmail?.trim().toLowerCase() === user.useremail) || []
   const requestedId = params.get('id')

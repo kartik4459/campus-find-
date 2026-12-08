@@ -2,7 +2,7 @@ import { useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { PageLayout } from '../layouts/AppLayout'
 import { Badge, Button, Card, FormField, Input, ErrorState, Textarea } from '../components/ui'
-import { currentStudent } from '../app/session'
+import { useAuth } from '../app/AuthContext'
 import { SignInPrompt } from './Dashboard'
 import { routes } from '../app/routes'
 import { api } from '../api/core'
@@ -35,7 +35,7 @@ export function ReportForm() {
 }
 
 function Wizard({ type }: { type: 'lost' | 'found' }) {
-  const user = currentStudent()
+  const { user } = useAuth()
   const [fields, setFields] = useState(initial)
   const [step, setStep] = useState(0)
   const [image, setImage] = useState('')

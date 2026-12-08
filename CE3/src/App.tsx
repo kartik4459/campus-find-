@@ -1,16 +1,20 @@
 import { lazy, Suspense } from 'react'
-import { Auth } from './pages/Auth'
-import type { Student } from './app/session'
+import { ForgotPassword } from './pages/ForgotPassword'
+import { Login } from './pages/Login'
+import { Signup } from './pages/Signup'
+import { Profile } from './pages/Profile'
+import { AccountSettings } from './pages/AccountSettings'
 import { Matches } from './pages/Matches'
 import { MyReports } from './pages/MyReports'
 import { ReportForm } from './pages/ReportForm'
 import { CampusDirectory } from './pages/CampusDirectory'
 import { Dashboard } from './pages/Dashboard'
-import { BrowserRouter, Link, Navigate, Route, Routes, useOutletContext, useLocation } from 'react-router-dom'
+import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AppLayout, PageLayout } from './layouts/AppLayout'
 import { Directory, Overview } from './pages/Workspace'
 import { legacyRoutes, routes } from './app/routes'
 import { EmptyState, LoadingState } from './components/ui'
+import { AuthProvider, useAuth } from './app/AuthContext'
 
 const Admin = lazy(() => import('./pages/Admin').then(module => ({ default: module.Admin })))
 const ChatPage = lazy(() => import('./pages/Chat').then(module => ({ default: module.ChatPage })))
@@ -22,9 +26,10 @@ function LegacyRedirect({ to, found }: { to: string; found: boolean }) {
   return <Navigate replace to={{ pathname: to, search: params.toString(), hash }} />
 }
 
-function Protected({ children, admin = false }: { children: React.ReactNode; admin?: boolean }) {
-  const user = useOutletContext<Student | null>()
+export function Protected({ children, admin = false }: { children: React.ReactNode; admin?: boolean }) {
+  const { user, loading } = useAuth()
   const location = useLocation()
+  if (loading) return <LoadingState>Restoring your session…</LoadingState>
   if (!user) {
     return (
       <Navigate
@@ -73,8 +78,11 @@ function Unavailable({ planned = false }: { planned?: boolean }) {
 
 // Contributors register completed screens here; only shipped screens enter navigation.
 const screens = new Map<string, React.ReactNode>([
-  [routes.login, <Auth key="login" />],
-  [routes.signup, <Auth register key="signup" />],
+  [routes.login, <Login key="login" />],
+  [routes.signup, <Signup key="signup" />],
+  [routes.profile, <Profile key="profile" />],
+  [routes.settings, <AccountSettings key="settings" />],
+  [routes.forgotPassword, <ForgotPassword key="forgot-password" />],
   [
     routes.chat,
     <Protected>
@@ -117,22 +125,24 @@ const screens = new Map<string, React.ReactNode>([
 
 export default function App() {
   return (
-    <BrowserRouter basename={import.meta.env.BASE_URL}>
-      <Routes>
-        <Route element={<AppLayout />}>
-          {Object.values(routes).map(path => (
-            <Route key={path} path={path} element={screens.get(path) ?? <Unavailable planned />} />
-          ))}
-          {Object.entries(legacyRoutes).map(([alias, to]) => (
-            <Route
-              key={alias}
-              path={alias}
-              element={<LegacyRedirect to={to} found={alias === 'report-found.html'} />}
-            />
-          ))}
-          <Route path="*" element={<Unavailable />} />
-        </Route>
-      </Routes>
-    </BrowserRouter>
+    <AuthProvider>
+      <BrowserRouter basename={import.meta.env.BASE_URL}>
+        <Routes>
+          <Route element={<AppLayout />}>
+            {Object.values(routes).map(path => (
+              <Route key={path} path={path} element={screens.get(path) ?? <Unavailable planned />} />
+            ))}
+            {Object.entries(legacyRoutes).map(([alias, to]) => (
+              <Route
+                key={alias}
+                path={alias}
+                element={<LegacyRedirect to={to} found={alias === 'report-found.html'} />}
+              />
+            ))}
+            <Route path="*" element={<Unavailable />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
   )
 }

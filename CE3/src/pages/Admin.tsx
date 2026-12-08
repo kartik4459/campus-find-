@@ -6,7 +6,7 @@ import { api } from '../api/core'
 import { listReports, type Report } from '../api/reports'
 import { approved, type Claim } from '../api/workflows'
 import { routes } from '../app/routes'
-import { currentStudent } from '../app/session'
+import { useAuth } from '../app/AuthContext'
 import {
   Badge,
   Button,
@@ -23,7 +23,7 @@ import { PageLayout } from '../layouts/AppLayout'
 type Tab = 'reports' | 'users' | 'claims'
 
 export function Admin() {
-  const adminUser = currentStudent()
+  const { user: adminUser } = useAuth()
   const [data, setData] = useState<{ users: Account[]; reports: Report[]; claims: Claim[] }>()
   const [error, fail] = useState('')
   const [revision, reload] = useState(0)

@@ -14,7 +14,7 @@ import {
   ShieldCheck,
   Sparkles,
 } from 'lucide-react'
-import { currentStudent } from '../app/session'
+import { useAuth } from '../app/AuthContext'
 import { routes } from '../app/routes'
 import { Badge, Card, EmptyState, LoadingState } from '../components/ui'
 import { ReportList } from '../features/reports/ReportList'
@@ -77,7 +77,7 @@ const faqs = [
 ]
 
 export function Overview() {
-  const user = currentStudent()
+  const { user } = useAuth()
   const { data: reports } = useReports()
 
   const total = reports?.length ?? 0

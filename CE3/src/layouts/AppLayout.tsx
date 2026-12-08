@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   Bell,
@@ -7,18 +7,16 @@ import {
   Moon,
   Shield,
   Sun,
-  User,
   Zap,
 } from 'lucide-react'
-import { listAccounts, updateAccount } from '../api/accounts'
 import { api } from '../api/core'
 import type { Conversation } from '../api/conversations'
-import { currentStudent, isAdminEmail, logout, saveSession, type Student } from '../app/session'
+import type { Student } from '../app/session'
+import { useAuth } from '../app/AuthContext'
 import { navigation, routes } from '../app/routes'
 import { currentTheme, toggleTheme, type ThemeMode } from '../app/theme'
 import logoImg from '../assets/campusfind-logo.png'
-import { Badge, Button, EmptyState, ErrorState, FormField, Input, Modal, Notice, Select } from '../components/ui'
-import { departments } from '../app/departments'
+import { Badge, Button, EmptyState, ErrorState, Modal, Notice } from '../components/ui'
 
 export { PageLayout } from './PageLayout'
 
@@ -97,10 +95,11 @@ function Navigation({
 }
 
 export function Sidebar({ unreadChats = 0 }: { unreadChats?: number }) {
+  const { user } = useAuth()
   return (
     <aside className="sidebar">
       <Brand />
-      <Navigation student={currentStudent()} unreadChats={unreadChats} />
+      <Navigation student={user} unreadChats={unreadChats} />
     </aside>
   )
 }
@@ -108,7 +107,6 @@ export function Sidebar({ unreadChats = 0 }: { unreadChats?: number }) {
 export function AppLayout() {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [notifOpen, setNotifOpen] = useState(false)
-  const [profileOpen, setProfileOpen] = useState(false)
   const [notifFilter, setNotifFilter] = useState<'all' | 'unread'>('all')
   const [notifications, setNotifications] = useState<AppNotification[]>([])
   const [unreadChats, setUnreadChats] = useState(0)
@@ -125,63 +123,17 @@ export function AppLayout() {
     if (!hash) mainRef.current?.focus({ preventScroll: true })
   }, [pathname, hash])
   const navigate = useNavigate()
-  const [, sync] = useState(0)
+  const { user: student, logout } = useAuth()
 
   useEffect(() => {
-    const update = () => sync(n => n + 1)
     const syncTheme = () => setTheme(currentTheme())
-    window.addEventListener('storage', update)
-    window.addEventListener('campus-session', update)
     window.addEventListener('campus-theme', syncTheme)
     return () => {
-      window.removeEventListener('storage', update)
-      window.removeEventListener('campus-session', update)
       window.removeEventListener('campus-theme', syncTheme)
     }
   }, [])
 
-  const student = currentStudent()
   const studentEmail = student?.useremail || ''
-
-  // Verify active session against backend users
-  useEffect(() => {
-    if (!studentEmail) return
-    const controller = new AbortController()
-    listAccounts(controller.signal)
-      .then(({ users }) => {
-        if (controller.signal.aborted) return
-        const match = users.find(u => u.useremail?.trim().toLowerCase() === studentEmail)
-        if (!match) {
-          logout('Your account is no longer active. Please sign in again.')
-          return
-        }
-        if (match.banned) {
-          logout('This account has been suspended. Contact an administrator.')
-          return
-        }
-        const resolvedAdmin = Boolean(match.isAdmin) || isAdminEmail(studentEmail)
-        if (
-          match.username !== student?.username ||
-          match.contactPhone !== student?.contactPhone ||
-          match.studentId !== student?.studentId ||
-          match.department !== student?.department ||
-          resolvedAdmin !== Boolean(student?.isAdmin)
-        ) {
-          saveSession({
-            username: match.username,
-            useremail: studentEmail,
-            contactPhone: match.contactPhone,
-            studentId: match.studentId,
-            department: match.department,
-            isAdmin: resolvedAdmin,
-          })
-        }
-      })
-      .catch(() => {
-        /* Keep cached session if backend is temporarily unreachable */
-      })
-    return () => controller.abort()
-  }, [studentEmail, pathname])
 
   // Load unread notification & message counts when signed in
   useEffect(() => {
@@ -317,7 +269,7 @@ export function AppLayout() {
                   <span className="hide-sm">Alerts</span>
                   {totalUnread > 0 && <span className="pill-count">{totalUnread}</span>}
                 </Button>
-                <Button className="profile-trigger" onClick={() => setProfileOpen(true)}>
+                <Button className="profile-trigger" onClick={() => navigate(routes.profile)}>
                   <span className="avatar-chip" aria-hidden="true">
                     {initialsOf(student.username)}
                   </span>
@@ -503,144 +455,6 @@ export function AppLayout() {
         </Modal>
       )}
 
-      {profileOpen && student && (
-        <ProfileModal
-          student={student}
-          close={() => setProfileOpen(false)}
-          onSwitchAccount={() => {
-            setProfileOpen(false)
-            navigate(routes.login)
-          }}
-          onSignOut={() => {
-            setProfileOpen(false)
-            logout()
-            navigate(routes.home, { replace: true })
-          }}
-        />
-      )}
     </div>
-  )
-}
-
-function ProfileModal({
-  student,
-  close,
-  onSwitchAccount,
-  onSignOut,
-}: {
-  student: Student
-  close: () => void
-  onSwitchAccount: () => void
-  onSignOut: () => void
-}) {
-  const [name, setName] = useState(student.username)
-  const [phone, setPhone] = useState(student.contactPhone || '')
-  const [department, setDepartment] = useState(student.department || '')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const [saved, setSaved] = useState(false)
-
-  async function saveProfile(e: FormEvent) {
-    e.preventDefault()
-    if (busy) return
-    const trimmedName = name.trim()
-    const trimmedPhone = phone.trim()
-    if (trimmedName.length < 2) {
-      setError('Full name must be at least 2 characters.')
-      return
-    }
-    if (trimmedPhone && !/^\+?[0-9\s-]{8,}$/.test(trimmedPhone)) {
-      setError('Enter a valid phone number with at least 8 digits.')
-      return
-    }
-    setBusy(true)
-    setError('')
-    setSaved(false)
-    try {
-      const { user } = await updateAccount({
-        useremail: student.useremail,
-        username: trimmedName,
-        contactPhone: trimmedPhone,
-        department: department || student.department,
-      })
-      saveSession({
-        username: user.username || trimmedName,
-        useremail: student.useremail,
-        contactPhone: user.contactPhone ?? trimmedPhone,
-        studentId: user.studentId || student.studentId,
-        department: user.department || department,
-        isAdmin: student.isAdmin,
-      })
-      setSaved(true)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not update profile.')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <Modal title="Campus account" close={() => !busy && close()}>
-      <div className="report-stack">
-        <div className="profile-summary">
-          <span className="avatar-chip avatar-lg" aria-hidden="true">
-            <User size={18} />
-          </span>
-          <div>
-            <strong>{student.username}</strong>
-            <small>{student.useremail}</small>
-            <div className="report-actions">
-              <Badge tone={student.isAdmin ? 'warning' : 'found'}>
-                {student.isAdmin ? 'Administrator' : 'Student'}
-              </Badge>
-              {student.studentId && <Badge>{student.studentId}</Badge>}
-            </div>
-          </div>
-        </div>
-        <form className="report-stack" onSubmit={saveProfile}>
-          <FormField id="profile-name" label="Full name">
-            <Input
-              id="profile-name"
-              required
-              minLength={2}
-              value={name}
-              onChange={e => setName(e.target.value)}
-            />
-          </FormField>
-          <FormField id="profile-phone" label="Contact phone">
-            <Input
-              id="profile-phone"
-              type="tel"
-              value={phone}
-              onChange={e => setPhone(e.target.value)}
-              placeholder="+91 98765 43210"
-            />
-          </FormField>
-          <FormField id="profile-dept" label="Department / course">
-            <Select id="profile-dept" value={department} onChange={e => setDepartment(e.target.value)}>
-              <option value="">Select department</option>
-              {departments.map(([v, l]) => (
-                <option key={v} value={v}>
-                  {l}
-                </option>
-              ))}
-            </Select>
-          </FormField>
-          {error && <ErrorState>{error}</ErrorState>}
-          {saved && <Notice>Profile updated.</Notice>}
-          <div className="report-actions">
-            <Button variant="primary" type="submit" disabled={busy}>
-              {busy ? 'Saving…' : 'Save profile'}
-            </Button>
-            <Button disabled={busy} onClick={onSwitchAccount}>
-              Switch account
-            </Button>
-            <Button variant="danger" disabled={busy} onClick={onSignOut}>
-              Sign out
-            </Button>
-          </div>
-        </form>
-      </div>
-    </Modal>
   )
 }

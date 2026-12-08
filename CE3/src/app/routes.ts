@@ -3,7 +3,7 @@ import { Home, Layers, LayoutDashboard, PlusSquare, FolderOpen, ScanSearch, MapP
 export const routes = {
   home: '/', directory: '/reports', mine: '/reports/mine', report: '/reports/new',
   matches: '/matches', dashboard: '/dashboard', map: '/map', login: '/login',
-  signup: '/signup', chat: '/chat', admin: '/admin',
+  signup: '/signup', forgotPassword: '/forgot-password', profile: '/profile', settings: '/settings', chat: '/chat', admin: '/admin',
 } as const
 
 export const navigation = [

@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { Archive, CircleCheck, FolderOpen, PlusCircle, ScanSearch, Search } from 'lucide-react'
 import { routes } from '../app/routes'
-import { currentStudent } from '../app/session'
+import { useAuth } from '../app/AuthContext'
 import { Badge, Card, EmptyState, ErrorState, LoadingState } from '../components/ui'
 import { DashboardInbox } from '../features/reports/DashboardInbox'
 import { MatchTotal } from '../features/reports/MatchTotal'
@@ -30,7 +30,7 @@ export function ReportActions() {
 }
 
 export function Dashboard() {
-  const user = currentStudent()
+  const { user } = useAuth()
   return (
     <PageLayout
       title="Dashboard"
