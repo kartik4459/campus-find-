@@ -3,6 +3,7 @@ import { ForgotPassword } from './pages/ForgotPassword'
 import { Login } from './pages/Login'
 import { Signup } from './pages/Signup'
 import { Profile } from './pages/Profile'
+import { AccountSettings } from './pages/AccountSettings'
 import { Matches } from './pages/Matches'
 import { MyReports } from './pages/MyReports'
 import { ReportForm } from './pages/ReportForm'
@@ -80,6 +81,7 @@ const screens = new Map<string, React.ReactNode>([
   [routes.login, <Login key="login" />],
   [routes.signup, <Signup key="signup" />],
   [routes.profile, <Profile key="profile" />],
+  [routes.settings, <AccountSettings key="settings" />],
   [routes.forgotPassword, <ForgotPassword key="forgot-password" />],
   [
     routes.chat,

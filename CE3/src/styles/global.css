@@ -820,6 +820,12 @@ a.row {
   margin-inline: auto;
 }
 
+.profile-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 .profile-page-card {
   display: grid;
   gap: var(--s3);
@@ -924,6 +930,64 @@ a.row {
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
+}
+
+.settings-page-stack {
+  width: min(100%, 58rem);
+  margin-inline: auto;
+  display: grid;
+  gap: var(--s2);
+}
+
+.settings-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem;
+}
+
+.settings-card-icon {
+  width: 2.8rem;
+  height: 2.8rem;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.settings-session-card .settings-card-icon {
+  color: var(--warning);
+  background: var(--warning-soft);
+}
+
+.settings-card-copy {
+  min-width: 0;
+}
+
+.settings-card-copy h2 {
+  margin: 0 0 0.3rem;
+  font-size: 1.05rem;
+}
+
+.settings-card-copy p,
+.settings-card-copy small {
+  display: block;
+  margin: 0;
+  color: var(--muted);
+}
+
+.settings-card-copy small {
+  margin-top: 0.35rem;
+  overflow-wrap: anywhere;
+}
+
+.settings-card-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  white-space: nowrap;
 }
 
 .notif-list {
@@ -1539,6 +1603,13 @@ html.light-theme .bubble.mine small {
   .profile-page-hero {
     align-items: flex-start;
     flex-wrap: wrap;
+  }
+  .settings-card {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .settings-card-action {
+    grid-column: 2;
+    justify-self: start;
   }
   .chat-layout.has-active-thread > .card {
     display: none;

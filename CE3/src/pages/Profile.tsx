@@ -96,10 +96,15 @@ export function Profile() {
     <PageLayout
       title="My profile"
       subtitle="View and update the information connected to your CampusFind account."
-      actions={user && !editing ? (
-        <Button variant="primary" onClick={beginEditing}>
-          <Pencil size={16} aria-hidden="true" /> Edit profile
-        </Button>
+      actions={user ? (
+        <div className="profile-page-actions">
+          {!editing && (
+            <Button variant="primary" onClick={beginEditing}>
+              <Pencil size={16} aria-hidden="true" /> Edit profile
+            </Button>
+          )}
+          <Link className="action action-ghost" to={routes.settings}>Account settings</Link>
+        </div>
       ) : undefined}
     >
       {loading ? (
