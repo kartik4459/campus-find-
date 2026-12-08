@@ -20,11 +20,22 @@ import { useReports } from './useReports'
 
 const initialFilters = { type: '', category: '', status: '' }
 
+type ReportOrder = 'default' | 'newest' | 'name'
+
+function reportTime(report: Report) {
+  for (const value of [report.createdAt, report.date]) {
+    const parsed = Date.parse(value ?? '')
+    if (Number.isFinite(parsed)) return parsed
+  }
+  return Number.NEGATIVE_INFINITY
+}
+
 export function ReportList({ compact = false, email }: { compact?: boolean; email?: string }) {
   const student = currentStudent()
   const { data: rows, error, retry } = useReports(email)
   const [search, setSearch] = useState('')
   const [filters, setFilters] = useState(initialFilters)
+  const [order, setOrder] = useState<ReportOrder>('default')
   const [selected, select] = useState<Report | null>(null)
 
   const terms = search.toLowerCase().trim().split(/\s+/).filter(Boolean)
@@ -40,6 +51,8 @@ export function ReportList({ compact = false, email }: { compact?: boolean; emai
       (!filters.status || r.status === filters.status)
     )
   })
+  if (order === 'newest') filtered?.sort((a, b) => reportTime(b) - reportTime(a))
+  if (order === 'name') filtered?.sort((a, b) => a.itemName.localeCompare(b.itemName))
   const visible = compact ? filtered?.slice(0, 6) : filtered
 
   return (
@@ -77,6 +90,11 @@ export function ReportList({ compact = false, email }: { compact?: boolean; emai
               ))}
             </Select>
           ))}
+          <Select aria-label="Sort reports" value={order} onChange={e => setOrder(e.target.value as ReportOrder)}>
+            <option value="default">Default order</option>
+            <option value="newest">Newest first</option>
+            <option value="name">Item name A–Z</option>
+          </Select>
           {hasFilters && (
             <Button onClick={() => {
               setSearch('')

@@ -26,7 +26,8 @@ export function Matches() {
   const user = currentStudent()
   const mine =
     data?.filter(r => user && r.postedByEmail?.trim().toLowerCase() === user.useremail) || []
-  const target = data?.find(r => String(r.id) === params.get('id')) || mine[0]
+  const requestedId = params.get('id')
+  const target = requestedId === null ? mine[0] : data?.find(r => String(r.id) === requestedId)
 
   return (
     <PageLayout
@@ -74,6 +75,7 @@ export function Matches() {
             <Results key={String(target.id) + user?.useremail} target={target} user={user} />
           ) : (
             <EmptyState>
+              {requestedId !== null && 'That report is unavailable. '}
               Select a campus report or <Link to={routes.report}>report an item</Link>.
             </EmptyState>
           )}
@@ -162,7 +164,7 @@ function Results({ target, user }: { target: Report; user: Student | null }) {
         <LoadingState>Checking claim and chat activity…</LoadingState>
       )}
       {matches?.length === 0 && <EmptyState>No matching items yet.</EmptyState>}
-      {matches?.map(({ candidate, score, reasons, breakdown }) => {
+      {matches?.slice().sort((a, b) => b.score - a.score).map(({ candidate, score, reasons, breakdown }, index) => {
         const lost = target.type === 'lost' ? target : candidate
         const found = target.type === 'found' ? target : candidate
         const claim = flow?.claims.find(
@@ -186,6 +188,7 @@ function Results({ target, user }: { target: Report; user: Student | null }) {
           <Card key={candidate.id}>
             <header>
               <div className="row-title-line">
+                <Badge>Rank {index + 1}</Badge>
                 <Badge tone={candidate.type}>{candidate.type}</Badge>
                 <h2>{candidate.itemName}</h2>
               </div>
