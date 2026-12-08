@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useLocation, useOutletContext } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useOutletContext } from 'react-router-dom'
 import { Mail, ShieldCheck, User, UserPlus } from 'lucide-react'
+import { signup } from '../api/accounts'
+import { ApiError } from '../api/core'
 import {
   evaluatePasswordStrength,
   validateConfirmPassword,
@@ -9,7 +11,7 @@ import {
   validateSignupPassword,
 } from '../app/authValidation'
 import { routes } from '../app/routes'
-import { consumeSessionNotice, type Student } from '../app/session'
+import { consumeSessionNotice, saveSession, type Student } from '../app/session'
 import {
   AuthSplitLayout,
   AuthSubmitButton,
@@ -39,6 +41,7 @@ export function Signup() {
   const [submitError, setSubmitError] = useState('')
   const [sessionNotice, setSessionNotice] = useState('')
   const [busy, setBusy] = useState(false)
+  const submitting = useRef(false)
 
   const fullNameRef = useRef<HTMLInputElement>(null)
   const emailRef = useRef<HTMLInputElement>(null)
@@ -46,6 +49,7 @@ export function Signup() {
   const confirmPasswordRef = useRef<HTMLInputElement>(null)
 
   const location = useLocation()
+  const navigate = useNavigate()
 
   useEffect(() => {
     const previousTitle = document.title
@@ -132,7 +136,7 @@ export function Signup() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (busy) return
+    if (submitting.current) return
 
     const nextErrors: FieldErrors = {
       fullName: validateFullName(fullName),
@@ -167,13 +171,45 @@ export function Signup() {
       return
     }
 
-    // Keep this form frontend-only until account registration is connected.
-    // The brief busy state acknowledges the valid submit without implying success.
+    submitting.current = true
     setBusy(true)
-    window.setTimeout(() => {
+    try {
+      const response = await signup({
+        username: fullName.trim(),
+        useremail: email.trim().toLowerCase(),
+        userpassword: password,
+      })
+      if (!response?.user?.useremail) {
+        throw new Error('CampusFind returned an incomplete registration response.')
+      }
+
+      saveSession(response.user, { remember: true })
+      const dest = (location.state as { from?: unknown } | null)?.from
+      navigate(typeof dest === 'string' && /^\/(?![/\\])/.test(dest) ? dest : routes.home, {
+        replace: true,
+        state: { notice: `Account created. Welcome to CampusFind, ${response.user.username}.` },
+      })
+    } catch (err) {
+      if (
+        err instanceof ApiError &&
+        (err.status === 409 || /duplicate|already (?:registered|exists|in use)/i.test(err.message))
+      ) {
+        setSubmitError('An account with this university email already exists. Sign in or use another email.')
+      } else if (err instanceof ApiError && (err.status === 400 || err.status === 422)) {
+        setSubmitError(err.message || 'Some signup details need attention. Check the form and try again.')
+      } else if (err instanceof ApiError && err.status >= 500) {
+        setSubmitError('CampusFind could not create your account right now. Please try again later.')
+      } else if (err instanceof ApiError) {
+        setSubmitError(err.message)
+      } else if (err instanceof Error && err.message.includes('incomplete registration response')) {
+        setSubmitError('CampusFind could not confirm account creation. Please try signing in before submitting again.')
+      } else {
+        setSubmitError('Unable to reach CampusFind. Check your connection and try again.')
+      }
+    } finally {
+      submitting.current = false
       setBusy(false)
-      setSubmitError('Account creation is not available yet. Please try again later.')
-    }, 300)
+    }
   }
 
   return (

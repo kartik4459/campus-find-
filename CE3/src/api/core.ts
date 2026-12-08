@@ -7,6 +7,15 @@ export class ApiError extends Error {
   }
 }
 
+function errorDetails(errors: unknown): string {
+  if (typeof errors === 'string') return errors
+  if (Array.isArray(errors)) return errors.map(errorDetails).filter(Boolean).join(' ')
+  if (errors && typeof errors === 'object') {
+    return Object.values(errors).map(errorDetails).filter(Boolean).join(' ')
+  }
+  return ''
+}
+
 export async function api<T>(path: string, method: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   const response = await fetch('/api/' + path, {
     method,
@@ -20,8 +29,9 @@ export async function api<T>(path: string, method: string, body?: unknown, signa
   }
   const data = await response.json().catch(() => ({ error: 'CampusFind API is unavailable.' }))
   if (!response.ok || !data.success) {
+    const details = errorDetails(data.errors)
     throw new ApiError(
-      data.error || Object.values(data.errors || {}).join(' ') || 'Request failed.',
+      data.error || details || 'Request failed.',
       response.status,
     )
   }
