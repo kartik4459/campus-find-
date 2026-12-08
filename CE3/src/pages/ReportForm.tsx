@@ -16,6 +16,18 @@ const choices = {
 const steps = ['Item overview', 'Item details', 'Location & date', 'Add photo', 'Review & submit']
 const initial = { itemName: '', category: '', color: '', zone: '', date: '', description: '', hiddenDetails: '', contactPhone: '' }
 
+function validateStep(step: number, fields: typeof initial): string | undefined {
+  if (step === 0) {
+    if (fields.itemName.trim().length < 3) return 'Enter an item name with at least 3 characters.'
+    if (!fields.category.trim()) return 'Enter an item category.'
+  }
+  if (step === 1) {
+    if (!fields.color.trim()) return 'Enter the primary color.'
+    if (fields.description.trim().length < 10) return 'Enter a description with at least 10 characters.'
+  }
+  if (step === 2 && !fields.zone.trim()) return 'Enter a campus location.'
+}
+
 export function ReportForm() {
   const [params] = useSearchParams()
   const type = params.get('type') === 'found' ? 'found' : 'lost'
@@ -60,7 +72,12 @@ function Wizard({ type }: { type: 'lost' | 'found' }) {
     e.preventDefault()
     if (!user || busy) return
     setError('')
-    if (step < 4) {
+    const validationError = validateStep(step, fields)
+    if (validationError) {
+      setError(validationError)
+      return
+    }
+    if (step < steps.length - 1) {
       setStep(step + 1)
       return
     }
@@ -74,7 +91,7 @@ function Wizard({ type }: { type: 'lost' | 'found' }) {
         postedByEmail: user.useremail,
         contactName: user.username,
         contactEmail: user.useremail,
-        contactPhone: fields.contactPhone || user.contactPhone || '',
+        contactPhone: fields.contactPhone.trim() || user.contactPhone || '',
         image: image || getDefaultImage(fields.category),
         imageFeatures: image ? await extractImageFeatures(image) : null,
         status: 'Searching',
@@ -85,6 +102,11 @@ function Wizard({ type }: { type: 'lost' | 'found' }) {
     } finally {
       setBusy(false)
     }
+  }
+
+  function goToStep(next: number) {
+    setError('')
+    setStep(next)
   }
 
   function upload(file?: File) {
@@ -146,7 +168,7 @@ function Wizard({ type }: { type: 'lost' | 'found' }) {
             <ol className="form-steps">
               {steps.map((s, i) => (
                 <li key={s} aria-current={i === step ? 'step' : undefined}>
-                  <Button disabled={busy || i > step} onClick={() => setStep(i)}>
+                  <Button disabled={busy || i > step} onClick={() => goToStep(i)}>
                     <strong>{i + 1}</strong>
                     <span>{s}</span>
                   </Button>
@@ -245,7 +267,7 @@ function Wizard({ type }: { type: 'lost' | 'found' }) {
               )}
               {error && <ErrorState>{error}</ErrorState>}
               <div className="report-actions">
-                <Button disabled={busy || !step} onClick={() => setStep(step - 1)}>
+                <Button disabled={busy || !step} onClick={() => goToStep(step - 1)}>
                   Back
                 </Button>
                 <Button variant="primary" type="submit" disabled={busy}>
