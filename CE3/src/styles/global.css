@@ -649,6 +649,7 @@ html.light-theme .nav-item-link.active {
 }
 
 .notice-body {
+  overflow-wrap: anywhere;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
