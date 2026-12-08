@@ -2,8 +2,8 @@ import { api } from './core'
 import type { Student } from '../app/session'
 
 export interface Account extends Student {
-  studentId: string
-  department: string
+  studentId?: string
+  department?: string
   banned?: boolean
 }
 
@@ -17,9 +17,9 @@ export type Registration = {
   username: string
   useremail: string
   userpassword: string
-  contactPhone: string
-  studentId: string
-  department: string
+  contactPhone?: string
+  studentId?: string
+  department?: string
 }
 
 export const login = (payload: Credentials) => api<{ user: Account }>('auth/login', 'POST', payload)

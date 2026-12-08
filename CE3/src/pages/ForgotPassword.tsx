@@ -1,18 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { ArrowLeft, KeyRound, LoaderCircle, Mail, Send } from 'lucide-react'
+import { ArrowLeft, KeyRound, Mail, Send } from 'lucide-react'
 import { requestPasswordReset } from '../api/accounts'
+import { validateEmail } from '../app/authValidation'
 import { routes } from '../app/routes'
-import { Button, Card, ErrorState, FormField, Input, Notice } from '../components/ui'
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
-function validateEmail(raw: string): string | undefined {
-  const email = raw.trim()
-  if (!email) return 'Enter your campus email address.'
-  if (!EMAIL_RE.test(email)) return 'Enter a valid email address (for example, name@campus.edu).'
-  return undefined
-}
+import { AuthSubmitButton, IconInputField } from '../components/AuthForm'
+import { Card, ErrorState, Notice } from '../components/ui'
 
 export function ForgotPassword() {
   const [email, setEmail] = useState('')
@@ -87,53 +80,36 @@ export function ForgotPassword() {
 
           <div className="auth-card-body">
             <form className="auth-form" onSubmit={handleSubmit} noValidate>
-              <FormField id="reset-email" label="Email address" error={emailError}>
-                <div className="input-icon-wrap">
-                  <Mail size={16} aria-hidden="true" />
-                  <Input
-                    ref={emailRef}
-                    id="reset-email"
-                    name="email"
-                    type="email"
-                    inputMode="email"
-                    autoComplete="email"
-                    placeholder="student@chitkara.edu.in"
-                    value={email}
-                    onChange={e => handleChange(e.target.value)}
-                    onBlur={() => {
-                      setTouched(true)
-                      setEmailError(validateEmail(email))
-                    }}
-                    aria-invalid={Boolean(emailError)}
-                    aria-describedby={emailError ? 'reset-email-error' : undefined}
-                    disabled={busy}
-                    required
-                  />
-                </div>
-              </FormField>
+              <IconInputField
+                ref={emailRef}
+                id="reset-email"
+                name="email"
+                label="Email address"
+                icon={Mail}
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                placeholder="student@chitkara.edu.in"
+                value={email}
+                onChange={e => handleChange(e.target.value)}
+                onBlur={() => {
+                  setTouched(true)
+                  setEmailError(validateEmail(email))
+                }}
+                error={emailError}
+                disabled={busy}
+                required
+              />
 
               {submitError && <ErrorState>{submitError}</ErrorState>}
               {sentMessage && <Notice>{sentMessage}</Notice>}
 
-              <Button
-                variant="primary"
-                type="submit"
-                className="auth-submit-btn"
-                disabled={busy}
-                aria-busy={busy}
-              >
-                {busy ? (
-                  <>
-                    <LoaderCircle size={17} className="spin" aria-hidden="true" />
-                    <span>Sending request…</span>
-                  </>
-                ) : (
-                  <>
-                    <Send size={17} aria-hidden="true" />
-                    <span>Send reset link</span>
-                  </>
-                )}
-              </Button>
+              <AuthSubmitButton
+                busy={busy}
+                idleLabel="Send reset link"
+                loadingLabel="Sending request…"
+                icon={Send}
+              />
 
               <div className="auth-options-row auth-divider">
                 <Link className="auth-inline-link auth-back-link" to={routes.login} state={location.state}>

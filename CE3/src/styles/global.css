@@ -1124,6 +1124,16 @@ html.light-theme .auth-brand-aside {
   font-size: 0.82rem;
 }
 
+.password-rules li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.password-rules li svg {
+  flex-shrink: 0;
+}
+
 .password-rules .met {
   color: var(--found);
   font-weight: 600;
