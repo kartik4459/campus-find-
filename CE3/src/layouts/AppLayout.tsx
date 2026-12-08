@@ -56,15 +56,16 @@ function Brand() {
 }
 
 function Navigation({
+  student,
   onSelect,
   unreadChats = 0,
   compact = false,
 }: {
+  student: Student | null
   onSelect?: () => void
   unreadChats?: number
   compact?: boolean
 }) {
-  const student = currentStudent()
   const links: { to: string; label: string; icon: typeof Zap; admin?: boolean }[] = [...navigation]
   if (student) links.push({ to: routes.chat, label: 'Messages', icon: MessagesSquare })
   if (student?.isAdmin) links.push({ to: routes.admin, label: 'Admin', icon: Shield, admin: true })
@@ -98,7 +99,7 @@ export function Sidebar({ unreadChats = 0 }: { unreadChats?: number }) {
   return (
     <aside className="sidebar">
       <Brand />
-      <Navigation unreadChats={unreadChats} />
+      <Navigation student={currentStudent()} unreadChats={unreadChats} />
     </aside>
   )
 }
@@ -280,7 +281,7 @@ export function AppLayout() {
           </div>
 
           <div className="navbar-center">
-            <Navigation compact unreadChats={unreadChats} />
+            <Navigation student={student} compact unreadChats={unreadChats} />
           </div>
 
           <div className="navbar-right">
@@ -361,7 +362,7 @@ export function AppLayout() {
       {drawerOpen && (
         <Modal title="CampusFind Menu" close={() => setDrawerOpen(false)}>
           <div className="report-stack">
-            <Navigation unreadChats={unreadChats} onSelect={() => setDrawerOpen(false)} />
+            <Navigation student={student} unreadChats={unreadChats} onSelect={() => setDrawerOpen(false)} />
             <div className="drawer-algo-box">
               <strong>
                 <Zap size={15} aria-hidden="true" /> Algorithm Active
