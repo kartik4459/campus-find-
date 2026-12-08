@@ -1,0 +1,261 @@
+import { useRef, useState, type FormEvent } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { PageLayout } from '../layouts/AppLayout'
+import { Badge, Button, Card, FormField, Input, ErrorState, Textarea } from '../components/ui'
+import { currentStudent } from '../app/session'
+import { SignInPrompt } from './Dashboard'
+import { routes } from '../app/routes'
+import { api } from '../api/core'
+import { extractImageFeatures, getDefaultImage } from '../features/reports/image'
+
+const choices = {
+  category: ['Electronics', 'Bags', 'Wallets', 'ID Cards', 'Keys', 'Books', 'Clothing', 'Accessories'],
+  color: ['Black', 'White', 'Blue', 'Red', 'Green', 'Yellow', 'Brown', 'Grey'],
+  zone: ['Library', 'Main Block', 'Cafeteria', 'Hostel', 'Sports Complex', 'Parking', 'Auditorium', 'Laboratory', 'Admin Block'],
+}
+const steps = ['Item overview', 'Item details', 'Location & date', 'Add photo', 'Review & submit']
+const initial = { itemName: '', category: '', color: '', zone: '', date: '', description: '', hiddenDetails: '', contactPhone: '' }
+
+export function ReportForm() {
+  const [params] = useSearchParams()
+  const type = params.get('type') === 'found' ? 'found' : 'lost'
+  return <Wizard type={type} key={type} />
+}
+
+function Wizard({ type }: { type: 'lost' | 'found' }) {
+  const user = currentStudent()
+  const [fields, setFields] = useState(initial)
+  const [step, setStep] = useState(0)
+  const [image, setImage] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [id] = useState(() => 'REP-' + crypto.randomUUID())
+  const navigate = useNavigate()
+  const form = useRef<HTMLFormElement>(null)
+
+  function field(key: keyof typeof initial, label: string, options: React.InputHTMLAttributes<HTMLInputElement> = {}) {
+    const values = choices[key as keyof typeof choices]
+    return (
+      <FormField id={key} label={label}>
+        <Input
+          id={key}
+          required
+          value={fields[key]}
+          onChange={e => setFields({ ...fields, [key]: e.target.value })}
+          list={values ? key + '-options' : undefined}
+          {...options}
+        />
+        {values && (
+          <datalist id={key + '-options'}>
+            {values.map(v => (
+              <option key={v} value={v} />
+            ))}
+          </datalist>
+        )}
+      </FormField>
+    )
+  }
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    if (!user || busy) return
+    setError('')
+    if (step < 4) {
+      setStep(step + 1)
+      return
+    }
+    setBusy(true)
+    try {
+      const { report } = await api<{ report: { id: string } }>('reports', 'POST', {
+        ...Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, v.trim()])),
+        id,
+        type,
+        postedBy: user.username,
+        postedByEmail: user.useremail,
+        contactName: user.username,
+        contactEmail: user.useremail,
+        contactPhone: fields.contactPhone || user.contactPhone || '',
+        image: image || getDefaultImage(fields.category),
+        imageFeatures: image ? await extractImageFeatures(image) : null,
+        status: 'Searching',
+      })
+      navigate(routes.matches + '?id=' + encodeURIComponent(report.id))
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save report.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function upload(file?: File) {
+    if (!file) return
+    setError('')
+    if (!file.type.startsWith('image/')) {
+      setError('Choose an image file.')
+      return
+    }
+    const reader = new FileReader()
+    setBusy(true)
+    reader.onload = () => setImage(String(reader.result))
+    reader.onerror = () => setError('Unable to read image.')
+    reader.onloadend = () => setBusy(false)
+    reader.readAsDataURL(file)
+  }
+
+  const today = new Date()
+  const localDate = [
+    today.getFullYear(),
+    String(today.getMonth() + 1).padStart(2, '0'),
+    String(today.getDate()).padStart(2, '0'),
+  ].join('-')
+
+  return (
+    <PageLayout
+      title={`Submit ${type === 'found' ? 'Found' : 'Lost'} Item Report`}
+      subtitle="Enter item details & upload an image so our matching algorithm can find probable matches."
+    >
+      <div className="wizard-container">
+        {!user ? (
+          <SignInPrompt />
+        ) : (
+          <Card>
+            <header>
+              <div className="row-title-line">
+                <Badge tone={type}>{type === 'found' ? 'Found item' : 'Lost item'}</Badge>
+                <h2>Step {step + 1} of 5 — {steps[step]}</h2>
+              </div>
+            </header>
+
+            <div className="wizard-switch-banner">
+              <div>
+                <strong>{type === 'lost' ? 'Found something instead?' : 'Lost something instead?'}</strong>
+                <div className="item-card-meta">
+                  {type === 'lost'
+                    ? 'Log a found item so the owner can verify and reclaim it.'
+                    : 'File a lost item report to search campus matches.'}
+                </div>
+              </div>
+              <Link
+                className={`action ${type === 'lost' ? 'action-found' : 'action-lost'}`}
+                to={routes.report + (type === 'lost' ? '?type=found' : '')}
+              >
+                {type === 'lost' ? 'I Found Something' : 'I Lost Something'}
+              </Link>
+            </div>
+
+            <ol className="form-steps">
+              {steps.map((s, i) => (
+                <li key={s} aria-current={i === step ? 'step' : undefined}>
+                  <Button disabled={busy || i > step} onClick={() => setStep(i)}>
+                    <strong>{i + 1}</strong>
+                    <span>{s}</span>
+                  </Button>
+                </li>
+              ))}
+            </ol>
+
+            <form className="report-stack" ref={form} onSubmit={submit}>
+              {step === 0 && (
+                <>
+                  {field('itemName', 'Item name', {
+                    minLength: 3,
+                    maxLength: 100,
+                    placeholder: 'e.g. Black Leather Backpack, iPhone 14 Pro',
+                  })}
+                  {field('category', 'Category (select or enter your own)', {
+                    placeholder: 'Select or type category…',
+                  })}
+                </>
+              )}
+              {step === 1 && (
+                <>
+                  {field('color', 'Primary color', { placeholder: 'e.g. Black, Blue, Silver' })}
+                  <FormField id="description" label="Description">
+                    <Textarea
+                      id="description"
+                      required
+                      minLength={10}
+                      maxLength={500}
+                      value={fields.description}
+                      onChange={e => setFields({ ...fields, description: e.target.value })}
+                      placeholder="Describe brand, markings, stickers, or distinguishing features…"
+                    />
+                  </FormField>
+                  {type === 'lost' &&
+                    field('hiddenDetails', 'Private identifying details (optional)', {
+                      required: false,
+                      placeholder: 'Hidden mark or contents only you know',
+                    })}
+                </>
+              )}
+              {step === 2 && (
+                <>
+                  {field('zone', 'Campus location', { placeholder: 'e.g. Library, Main Block' })}
+                  {field('date', 'Date', { type: 'date', max: localDate })}
+                  {field('contactPhone', 'Contact phone', {
+                    type: 'tel',
+                    required: false,
+                    placeholder: user.contactPhone || '+91 98765 43210',
+                  })}
+                </>
+              )}
+              {step === 3 && (
+                <>
+                  <FormField id="photo" label="Item photo (optional)">
+                    <Input
+                      id="photo"
+                      type="file"
+                      accept="image/*"
+                      disabled={busy}
+                      onChange={e => upload(e.target.files?.[0])}
+                    />
+                  </FormField>
+                  {image && (
+                    <div className="report-stack">
+                      <img className="item-image" src={image} alt="Your upload" />
+                      <Button
+                        variant="danger"
+                        onClick={() => {
+                          setImage('')
+                          form.current?.reset()
+                        }}
+                      >
+                        Remove photo
+                      </Button>
+                    </div>
+                  )}
+                </>
+              )}
+              {step === 4 && (
+                <div className="wizard-review-grid">
+                  <div className="row-title-line">
+                    <Badge tone={type}>{type}</Badge>
+                    <h3>{fields.itemName}</h3>
+                  </div>
+                  <p>
+                    <strong>Details:</strong> {fields.category} · {fields.color} · {fields.zone} ·{' '}
+                    {fields.date}
+                  </p>
+                  <p>{fields.description}</p>
+                  {image && <img className="item-image" src={image} alt="Report preview" />}
+                  <small className="item-card-meta">
+                    Reporting as {user.username} · {user.useremail}
+                  </small>
+                </div>
+              )}
+              {error && <ErrorState>{error}</ErrorState>}
+              <div className="report-actions">
+                <Button disabled={busy || !step} onClick={() => setStep(step - 1)}>
+                  Back
+                </Button>
+                <Button variant="primary" type="submit" disabled={busy}>
+                  {busy ? 'Processing…' : step === 4 ? 'Submit report' : 'Continue'}
+                </Button>
+              </div>
+            </form>
+          </Card>
+        )}
+      </div>
+    </PageLayout>
+  )
+}
