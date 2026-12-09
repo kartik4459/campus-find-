@@ -41,7 +41,7 @@ export function ReportList({ compact = false, email }: { compact?: boolean; emai
   const terms = search.toLowerCase().trim().split(/\s+/).filter(Boolean)
   const hasFilters = terms.length > 0 || Object.values(filters).some(Boolean)
   const filtered = rows?.filter(r => {
-    const searchable = [r.itemName, r.description, r.zone, r.category, r.type, r.color]
+    const searchable = [r.itemName, r.description, r.zone, r.category, r.type, r.color, r.date, r.status]
       .join(' ')
       .toLowerCase()
     return (
@@ -99,8 +99,9 @@ export function ReportList({ compact = false, email }: { compact?: boolean; emai
             <Button onClick={() => {
               setSearch('')
               setFilters(initialFilters)
+              setOrder('default')
             }}>
-              Clear search and filters
+              Clear search, filters, and sorting
             </Button>
           )}
         </div>
@@ -145,7 +146,7 @@ export function ReportList({ compact = false, email }: { compact?: boolean; emai
               <article className="item-card" key={r.id}>
                 <div className="item-card-media">
                   {r.image ? (
-                    <img className="item-image" src={r.image} alt={r.itemName} />
+                    <img className="item-image" src={r.image} alt={r.itemName} loading="lazy" decoding="async" />
                   ) : (
                     <div className="item-image fallback">
                       <Package size={28} aria-hidden="true" />

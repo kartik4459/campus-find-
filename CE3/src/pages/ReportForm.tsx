@@ -53,7 +53,10 @@ function Wizard({ type }: { type: 'lost' | 'found' }) {
           id={key}
           required
           value={fields[key]}
-          onChange={e => setFields({ ...fields, [key]: e.target.value })}
+          onChange={e => {
+            setFields(current => ({ ...current, [key]: e.target.value }))
+            if (error) setError('')
+          }}
           list={values ? key + '-options' : undefined}
           {...options}
         />
@@ -222,7 +225,10 @@ function Wizard({ type }: { type: 'lost' | 'found' }) {
                       minLength={10}
                       maxLength={500}
                       value={fields.description}
-                      onChange={e => setFields({ ...fields, description: e.target.value })}
+                      onChange={e => {
+                        setFields(current => ({ ...current, description: e.target.value }))
+                        if (error) setError('')
+                      }}
                       placeholder="Describe brand, markings, stickers, or distinguishing features…"
                     />
                   </FormField>
