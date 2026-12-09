@@ -99,8 +99,9 @@ export function ReportList({ compact = false, email }: { compact?: boolean; emai
             <Button onClick={() => {
               setSearch('')
               setFilters(initialFilters)
+              setOrder('default')
             }}>
-              Clear search and filters
+              Clear search, filters, and sorting
             </Button>
           )}
         </div>
