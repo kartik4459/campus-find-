@@ -1557,6 +1557,96 @@ html.light-theme .auth-brand-aside {
   flex-shrink: 0;
 }
 
+.match-context-card {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: var(--s2);
+  padding: var(--s2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+}
+
+.match-context-heading,
+.ownership-status-row,
+.match-context-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.8rem;
+}
+
+.match-context-heading h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.matched-item-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.matched-item {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+}
+
+.matched-item small,
+.matched-item span,
+.match-context-footer small {
+  color: var(--muted);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.matched-item strong {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.ownership-status-row {
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.verification-status-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+
+.chat-communication-state {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  margin: var(--s2) 0;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--warning-border);
+  border-radius: var(--radius-sm);
+  background: var(--warning-soft);
+  color: var(--body-ink);
+}
+
+.chat-communication-state > svg {
+  flex: 0 0 auto;
+  color: var(--warning);
+}
+
+.chat-communication-state p {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
 .review-panel,
 .handover-summary {
   display: grid;
@@ -1793,6 +1883,9 @@ html.light-theme .bubble.mine small {
   .password-rules,
   .profile-details-grid,
   .profile-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .matched-item-pair {
     grid-template-columns: minmax(0, 1fr);
   }
   .profile-page-hero {

@@ -209,6 +209,19 @@ function Thread({
   const rejected = claim?.status === 'Rejected' || chat.status === 'Rejected'
   const verified =
     !closed && !rejected && (approved.includes(claim?.status || '') || approved.includes(chat.status))
+  const messagingAllowed = chat.readOnly === false
+  const ownershipStatus = claim?.status || (rejected ? 'Rejected' : chat.status || 'Unavailable')
+  const ownershipApproved = approved.includes(ownershipStatus)
+  const ownershipStatusTone = rejected ? 'danger' : ownershipApproved ? 'found' : 'warning'
+  const communicationUnavailableMessage = closed
+    ? 'Recovery is complete. This conversation is read-only.'
+    : rejected
+      ? 'This claim was rejected. CampusFind has not authorized messaging for this conversation.'
+      : claim?.status === 'Pending Founder Approval' || chat.status === 'Verification Pending'
+        ? 'Ownership review is pending. Messaging is unavailable until the server confirms access.'
+        : chat.readOnly
+          ? 'The backend marked this conversation as read-only.'
+          : 'CampusFind has not provided permission to send messages in this conversation yet.'
   const meeting = chat.recoveryDetails
   const handoff = meeting?.handoffCode || chat.handoffCode
   const path = chatPath(chat.chatId)
@@ -377,16 +390,60 @@ function Thread({
         </span>
       </div>
 
-      <div className="report-actions">
-        {(chat.lostZone || chat.foundZone) && (
-          <small className="item-card-meta">
-            Lost: {chat.lostZone || 'Campus'} · Found: {chat.foundZone || 'Campus'}
-          </small>
+      <section className="match-context-card" aria-label="Related match and verification status">
+        <div className="match-context-heading">
+          <h3>Related match</h3>
+          <Badge tone={rejected ? 'danger' : verified ? 'found' : 'warning'}>
+            Match: {chat.status || 'Status unavailable'}
+          </Badge>
+        </div>
+        <div className="matched-item-pair">
+          <div className="matched-item">
+            <small>Lost item</small>
+            <strong>{chat.lostItemName || `Report ${chat.lostItemId}`}</strong>
+            <span>{chat.lostZone || 'Location unavailable'}</span>
+            <small>ID: {chat.lostItemId}</small>
+          </div>
+          <div className="matched-item">
+            <small>Found item</small>
+            <strong>{chat.foundItemName || `Report ${chat.foundItemId}`}</strong>
+            <span>{chat.foundZone || 'Location unavailable'}</span>
+            <small>ID: {chat.foundItemId}</small>
+          </div>
+        </div>
+        <div className="ownership-status-row">
+          <span>Ownership verification</span>
+          <Badge tone={ownershipStatusTone}>{ownershipStatus}</Badge>
+        </div>
+        {(claim?.status === 'Pending Founder Approval' || chat.status === 'Verification Pending') && (
+          <p className="verification-status-note">The finder is reviewing the submitted ownership details.</p>
         )}
-        <Link to={routes.matches + '?id=' + encodeURIComponent(chat.lostItemId)}>View match details</Link>
-      </div>
+        {claim?.status === 'More Info Requested' && (
+          <p className="verification-status-note">The finder requested more ownership details.</p>
+        )}
+        {rejected && claim?.rejectionReason && (
+          <p className="verification-status-note">Reason: {claim.rejectionReason}</p>
+        )}
+        {ownershipApproved && (
+          <p className="verification-status-note">Ownership verification has been approved.</p>
+        )}
+        <div className="match-context-footer">
+          {chat.matchScore !== undefined && <small>Match score: {chat.matchScore}%</small>}
+          <Link to={routes.matches + '?id=' + encodeURIComponent(chat.lostItemId)}>View match details</Link>
+        </div>
+      </section>
 
       {error && <ErrorState>{error}</ErrorState>}
+
+      {!messagingAllowed && (
+        <div className="chat-communication-state" role="status">
+          <ShieldCheck size={19} aria-hidden="true" />
+          <div>
+            <strong>{chat.readOnly ? 'Messaging unavailable' : 'Messaging access not confirmed'}</strong>
+            <p>{communicationUnavailableMessage}</p>
+          </div>
+        </div>
+      )}
 
       {!closed && !rejected && !verified && !owner && claim && (
         <section className="review-panel" aria-label="Ownership review">
@@ -468,7 +525,7 @@ function Thread({
         currentUserEmail={user.useremail}
       />
 
-      {verified ? (
+      {messagingAllowed && (
         <>
           <div className="report-actions">
             {[
@@ -502,8 +559,11 @@ function Thread({
             textareaRef={inputRef}
             placeholder="Coordinate a safe public campus handover..."
           />
+        </>
+      )}
 
-          <div className="handover-summary">
+      {verified ? (
+        <div className="handover-summary">
             <div className="row-title-line">
               <h3>Item handover</h3>
               {hasScheduleTime && countdownRemaining > 0 && (
@@ -686,17 +746,16 @@ function Thread({
                 </Button>
               </form>
             )}
-          </div>
-        </>
+        </div>
       ) : (
         <EmptyState>
           {closed
-            ? 'Recovery complete. This conversation is read-only.'
+            ? 'Recovery is complete. Handover actions are closed.'
             : rejected
-              ? `Claim rejected${claim?.rejectionReason ? ': ' + claim.rejectionReason : '.'} Messaging is locked.`
+              ? `Claim rejected${claim?.rejectionReason ? ': ' + claim.rejectionReason : '.'} Handover actions are unavailable.`
               : owner
-                ? 'Messaging unlocks once the finder approves your ownership claim.'
-                : 'Review the claimant’s ownership evidence above to unlock messaging.'}
+                ? 'Handover actions will appear after the ownership review is approved.'
+                : 'Review the ownership details before arranging a handover.'}
         </EmptyState>
       )}
 
