@@ -171,15 +171,15 @@ function Results({ target, user }: { target: Report; user: Student | null }) {
         const claim = flow?.claims.find(
           c =>
             String(c.itemId) === String(found.id) &&
-            c.claimedByEmail?.toLowerCase() === lost.postedByEmail?.toLowerCase() &&
+            c.claimedByEmail?.trim().toLowerCase() === lost.postedByEmail?.trim().toLowerCase() &&
             (!c.lostItemId || String(c.lostItemId) === String(lost.id)),
         )
-        const participant = !!email && [lost, found].some(r => r.postedByEmail?.toLowerCase() === email)
+        const participant = !!email && [lost, found].some(r => r.postedByEmail?.trim().toLowerCase() === email.trim().toLowerCase())
         const canContact =
           !!email &&
           !!flow &&
-          target.postedByEmail?.toLowerCase() === email &&
-          candidate.postedByEmail?.toLowerCase() !== email
+          target.postedByEmail?.trim().toLowerCase() === email.trim().toLowerCase() &&
+          candidate.postedByEmail?.trim().toLowerCase() !== email.trim().toLowerCase()
 
         const scoreClass = score >= 85 ? 'score-high' : score >= 65 ? 'score-good' : ''
         const scoreLabel =
