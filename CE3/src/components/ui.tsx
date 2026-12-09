@@ -1,6 +1,10 @@
 import {
   useEffect,
   useRef,
+  Children,
+  cloneElement,
+  isValidElement,
+  useId,
   type ButtonHTMLAttributes,
   type InputHTMLAttributes,
   type SelectHTMLAttributes,
@@ -46,6 +50,30 @@ export function SearchField({
   )
 }
 
+function bindFieldControl(children: ReactNode, id: string, errorId: string, hasError: boolean): ReactNode {
+  return Children.map(children, child => {
+    if (!isValidElement(child)) return child
+
+    const props = child.props as { id?: string; children?: ReactNode; 'aria-describedby'?: string }
+    const isControl =
+      props.id === id ||
+      child.type === Input || child.type === Select || child.type === Textarea ||
+      child.type === 'input' || child.type === 'select' || child.type === 'textarea'
+    if (isControl) {
+      const describedBy = [props['aria-describedby'], hasError ? errorId : undefined].filter(Boolean).join(' ')
+      return cloneElement(child, {
+        id: props.id || id,
+        'aria-invalid': hasError,
+        'aria-describedby': describedBy || undefined,
+      } as Record<string, unknown>)
+    }
+
+    return props.children
+      ? cloneElement(child, undefined, bindFieldControl(props.children, id, errorId, hasError))
+      : child
+  })
+}
+
 // Pass the same id to the control. Use the returned message id for aria-describedby.
 export function FormField({
   id,
@@ -58,12 +86,15 @@ export function FormField({
   error?: string
   children: ReactNode
 }) {
+  const errorId = id + '-error'
+  const control = bindFieldControl(children, id, errorId, Boolean(error))
+
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
-      {children}
+      {control}
       {error && (
-        <small id={id + '-error'} role="alert">
+        <small id={errorId} role="alert">
           {error}
         </small>
       )}
@@ -96,7 +127,7 @@ export function Notice({ children, error = false }: { children: ReactNode; error
 
 export function LoadingState({ children }: { children: ReactNode }) {
   return (
-    <div className="notice state-loading" role="status">
+    <div className="notice state-loading" role="status" aria-live="polite" aria-atomic="true">
       <LoaderCircle className="spin" aria-hidden="true" />
       <div className="notice-body">{children}</div>
     </div>
@@ -131,6 +162,7 @@ export function Modal({
   close: () => void
 }) {
   const ref = useRef<HTMLDialogElement>(null)
+  const titleId = useId()
   useEffect(() => {
     const dialog = ref.current!
     dialog.showModal()
@@ -140,14 +172,17 @@ export function Modal({
     <dialog
       className="modal"
       ref={ref}
-      aria-label={title}
+      aria-labelledby={titleId}
+      onClick={event => {
+        if (event.target === event.currentTarget) close()
+      }}
       onCancel={event => {
         event.preventDefault()
         close()
       }}
     >
       <header>
-        <h2>{title}</h2>
+        <h2 id={titleId}>{title}</h2>
         <Button aria-label={'Close ' + title} onClick={close}>
           <X size={18} />
         </Button>
