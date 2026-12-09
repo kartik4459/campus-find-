@@ -231,7 +231,7 @@ export function AppLayout() {
           <div className="navbar-left">
             <Button
               className="btn-menu"
-              aria-label="Open navigation"
+              aria-label={drawerOpen ? 'Close navigation' : 'Open navigation'}
               aria-haspopup="dialog"
               aria-expanded={drawerOpen}
               onClick={() => setDrawerOpen(true)}
@@ -269,7 +269,11 @@ export function AppLayout() {
                   <span className="hide-sm">Alerts</span>
                   {totalUnread > 0 && <span className="pill-count">{totalUnread}</span>}
                 </Button>
-                <Button className="profile-trigger" onClick={() => navigate(routes.profile)}>
+                <Button
+                  className="profile-trigger"
+                  aria-label={`Open profile for ${student.username}`}
+                  onClick={() => navigate(routes.profile)}
+                >
                   <span className="avatar-chip" aria-hidden="true">
                     {initialsOf(student.username)}
                   </span>

@@ -80,7 +80,7 @@ export function ConversationSidebar({
           />
         </div>
       )}
-      <div className="thread-list" aria-label="Conversation list">
+      <nav className="thread-list" aria-label="Conversations">
         {conversations.length ? (
           conversations.map(chat => {
             const email = otherParticipant(chat, currentEmail)
@@ -123,7 +123,7 @@ export function ConversationSidebar({
             {allCount ? 'No conversations match your search.' : 'No conversations yet.'}
           </EmptyState>
         )}
-      </div>
+      </nav>
     </Card>
   )
 }

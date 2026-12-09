@@ -61,7 +61,14 @@ export function MessageList({
   containerRef?: Ref<HTMLElement>
 }) {
   return (
-    <section ref={containerRef} className="messages" aria-label="Message history" aria-live="polite">
+    <section
+      ref={containerRef}
+      className="messages"
+      role="log"
+      aria-label="Message history"
+      aria-live="polite"
+      aria-relevant="additions text"
+    >
       {messages.length ? (
         messages.map((message, index) => {
           const previous = messages[index - 1]

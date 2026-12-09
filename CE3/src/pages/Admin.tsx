@@ -56,11 +56,13 @@ function AdminTable<T>({
   rows,
   rowKey,
   emptyMessage,
+  ariaLabel,
 }: {
   columns: { key: string; label: string; render: (row: T) => ReactNode }[]
   rows: T[]
   rowKey: (row: T) => Key
   emptyMessage: string
+  ariaLabel: string
 }) {
   const pageSize = 10
   const [page, setPage] = useState(0)
@@ -75,7 +77,7 @@ function AdminTable<T>({
   if (!rows.length) return <EmptyState>{emptyMessage}</EmptyState>
   return (
     <div>
-      <div className="table-wrap">
+      <div className="table-wrap admin-table-wrap" role="region" tabIndex={0} aria-label={ariaLabel}>
         <table className="data-table">
           <thead><tr>{columns.map(column => <th key={column.key}>{column.label}</th>)}</tr></thead>
           <tbody>
@@ -312,6 +314,7 @@ export function Admin() {
                   rows={reports || []}
                   rowKey={report => report.id}
                   emptyMessage="No matching reports."
+                  ariaLabel="Report table. Scroll horizontally to view all columns."
                   columns={[
                     { key: 'item', label: 'Item & ID', render: r => <div className="cell-primary"><strong>{r.itemName}</strong><small>{r.id}</small></div> },
                     { key: 'type', label: 'Type', render: r => <Badge tone={r.type}>{r.type}</Badge> },
@@ -346,6 +349,7 @@ export function Admin() {
                   rows={users || []}
                   rowKey={account => account.useremail}
                   emptyMessage="No matching user accounts."
+                  ariaLabel="User table. Scroll horizontally to view all columns."
                   columns={[
                     { key: 'student', label: 'Student', render: u => <div className="cell-primary"><strong>{u.username}</strong><small>{u.useremail}</small></div> },
                     { key: 'student-id', label: 'Student ID', render: u => u.studentId || '—' },
@@ -379,6 +383,7 @@ export function Admin() {
                   rows={claims || []}
                   rowKey={claim => claim.claimId}
                   emptyMessage="No matching claims."
+                  ariaLabel="Ownership claims table. Scroll horizontally to view all columns."
                   columns={[
                     { key: 'claim', label: 'Claim & Item', render: c => <div className="cell-primary"><strong>{c.itemName || c.itemId}</strong><small>{c.claimId}</small></div> },
                     { key: 'claimant', label: 'Claimant', render: c => c.claimedByEmail },

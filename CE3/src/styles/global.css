@@ -75,13 +75,13 @@ html.light-theme {
   --accent-soft: rgba(124, 58, 237, 0.09);
   --secondary-blue: #2563eb;
 
-  --lost: #0891b2;
-  --lost-hover: #0e7490;
+  --lost: #0e7490;
+  --lost-hover: #155e75;
   --lost-soft: rgba(8, 145, 178, 0.09);
   --lost-border: rgba(8, 145, 178, 0.25);
 
-  --found: #059669;
-  --found-hover: #047857;
+  --found: #047857;
+  --found-hover: #065f46;
   --found-soft: rgba(5, 150, 105, 0.09);
   --found-border: rgba(5, 150, 105, 0.25);
 
@@ -160,8 +160,9 @@ textarea {
 }
 
 :focus-visible {
-  outline: 2.5px solid var(--accent);
+  outline: 2px solid #ffffff;
   outline-offset: 2px;
+  box-shadow: 0 0 0 4px #1e293b;
 }
 
 .skip {
@@ -331,6 +332,10 @@ html.light-theme .nav-item-link.active {
 .btn-theme-toggle {
   min-width: 38px;
   padding: 0.45rem 0.6rem;
+}
+
+.btn-menu {
+  display: none;
 }
 
 .auth-nav-actions {
@@ -522,7 +527,7 @@ html.light-theme .nav-item-link.active {
 
 .btn-lost,
 .action-lost {
-  color: #ffffff;
+  color: #062b33;
   background: var(--lost);
   border-color: var(--lost);
 }
@@ -531,12 +536,12 @@ html.light-theme .nav-item-link.active {
 .action-lost:hover {
   background: var(--lost-hover);
   border-color: var(--lost-hover);
-  color: #ffffff;
+  color: #062b33;
 }
 
 .btn-found,
 .action-found {
-  color: #ffffff;
+  color: #052e21;
   background: var(--found);
   border-color: var(--found);
 }
@@ -545,6 +550,13 @@ html.light-theme .nav-item-link.active {
 .action-found:hover {
   background: var(--found-hover);
   border-color: var(--found-hover);
+  color: #052e21;
+}
+
+html.light-theme .btn-lost,
+html.light-theme .action-lost,
+html.light-theme .btn-found,
+html.light-theme .action-found {
   color: #ffffff;
 }
 
@@ -1861,6 +1873,9 @@ html.light-theme .bubble.mine small {
   .navbar-center {
     display: none;
   }
+  .btn-menu {
+    display: inline-flex;
+  }
 }
 
 @media (max-width: 900px) {
@@ -1937,5 +1952,46 @@ html.light-theme .bubble.mine small {
   .btn-signout {
     padding-inline: 0.65rem;
     font-size: 0.82rem;
+  }
+  .navbar-inner {
+    gap: 0.35rem;
+    padding-inline: 0.65rem;
+  }
+  .navbar-left,
+  .navbar-right {
+    gap: 0.3rem;
+  }
+  .brand {
+    gap: 0.3rem;
+    font-size: 1.08rem;
+  }
+  .brand-logo-img {
+    width: 28px;
+    height: 28px;
+  }
+  .btn-menu,
+  .btn-theme-toggle {
+    min-width: 34px;
+    padding-inline: 0.45rem;
+  }
+  .profile-trigger .badge {
+    display: none;
+  }
+}
+
+@media (max-width: 360px) {
+  .btn-signout {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

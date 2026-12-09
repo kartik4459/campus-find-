@@ -484,6 +484,15 @@ html.light-theme .summary-banner {
   overflow-wrap: anywhere;
 }
 
+.admin-table-wrap {
+  max-width: 100%;
+  overscroll-behavior-inline: contain;
+}
+
+.admin-table-wrap .data-table {
+  min-width: 50rem;
+}
+
 .admin-activity-card {
   min-height: 13rem;
 }
@@ -891,5 +900,11 @@ html.light-theme .summary-banner {
   .admin-pagination {
     align-items: flex-start;
     flex-direction: column;
+  }
+}
+
+@media (max-width: 600px) {
+  .admin-table-wrap .data-table {
+    min-width: 46rem;
   }
 }
