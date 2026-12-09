@@ -62,17 +62,39 @@ function AdminTable<T>({
   rowKey: (row: T) => Key
   emptyMessage: string
 }) {
+  const pageSize = 10
+  const [page, setPage] = useState(0)
+  const pageCount = Math.max(1, Math.ceil(rows.length / pageSize))
+  const visiblePage = Math.min(page, pageCount - 1)
+  const pageRows = rows.slice(visiblePage * pageSize, (visiblePage + 1) * pageSize)
+
+  useEffect(() => {
+    setPage(current => Math.min(current, pageCount - 1))
+  }, [pageCount])
+
   if (!rows.length) return <EmptyState>{emptyMessage}</EmptyState>
   return (
-    <div className="table-wrap">
-      <table className="data-table">
-        <thead><tr>{columns.map(column => <th key={column.key}>{column.label}</th>)}</tr></thead>
-        <tbody>
-          {rows.map(row => (
-            <tr key={rowKey(row)}>{columns.map(column => <td key={column.key}>{column.render(row)}</td>)}</tr>
-          ))}
-        </tbody>
-      </table>
+    <div>
+      <div className="table-wrap">
+        <table className="data-table">
+          <thead><tr>{columns.map(column => <th key={column.key}>{column.label}</th>)}</tr></thead>
+          <tbody>
+            {pageRows.map(row => (
+              <tr key={rowKey(row)}>{columns.map(column => <td key={column.key}>{column.render(row)}</td>)}</tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {rows.length > pageSize && (
+        <nav className="admin-pagination" aria-label="Table pages">
+          <span>Showing {visiblePage * pageSize + 1}–{Math.min((visiblePage + 1) * pageSize, rows.length)} of {rows.length}</span>
+          <div>
+            <Button disabled={visiblePage === 0} onClick={() => setPage(visiblePage - 1)}>Previous</Button>
+            <span aria-live="polite">Page {visiblePage + 1} of {pageCount}</span>
+            <Button disabled={visiblePage >= pageCount - 1} onClick={() => setPage(visiblePage + 1)}>Next</Button>
+          </div>
+        </nav>
+      )}
     </div>
   )
 }
@@ -94,13 +116,20 @@ export function Admin() {
   const [claimQuery, setClaimQuery] = useState('')
   const [claimStatusFilter, setClaimStatusFilter] = useState('')
 
-  const [active, setActive] = useState<{ label: string; detail?: string; run: () => Promise<unknown> } | null>(null)
+  const [active, setActive] = useState<{
+    label: string
+    detail?: string
+    run: () => Promise<unknown>
+    onSuccess?: () => void
+  } | null>(null)
   const [selectedReport, setSelectedReport] = useState<Report | null>(null)
+  const [selectedUser, setSelectedUser] = useState<Account | null>(null)
   const [selectedClaim, setSelectedClaim] = useState<Claim | null>(null)
   const [claimNote, setClaimNote] = useState('')
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
+    if (!adminUser?.isAdmin) return
     const c = new AbortController()
     Promise.all([
       listAccounts(c.signal),
@@ -114,7 +143,7 @@ export function Admin() {
         if (!c.signal.aborted) fail('Could not load admin records.')
       })
     return () => c.abort()
-  }, [revision])
+  }, [adminUser?.isAdmin, revision])
 
   if (!adminUser?.isAdmin) {
     return (
@@ -130,6 +159,7 @@ export function Admin() {
     fail('')
     try {
       await active.run()
+      active.onSuccess?.()
       setActive(null)
       reload(n => n + 1)
     } catch (err) {
@@ -139,30 +169,30 @@ export function Admin() {
     }
   }
 
-  async function moderateClaim(claim: Claim, nextStatus: string) {
-    if (busy) return
-    setBusy(true)
-    fail('')
-    try {
-      const note = claimNote.trim()
-      const extraData =
-        nextStatus === 'Rejected'
-          ? { rejectionReason: note || 'Moderated by administrator.' }
-          : nextStatus === 'More Info Requested'
-            ? { founderFeedback: note || 'Administrator requested additional verification details.' }
-            : {}
-      await api('claims/' + encodeURIComponent(claim.claimId), 'PATCH', {
-        status: nextStatus,
-        extraData,
-      })
-      setSelectedClaim(null)
-      setClaimNote('')
-      reload(n => n + 1)
-    } catch (err) {
-      fail(err instanceof Error ? err.message : 'Could not update claim.')
-    } finally {
-      setBusy(false)
-    }
+  function moderateClaim(claim: Claim, nextStatus: string) {
+    const note = claimNote.trim()
+    const extraData =
+      nextStatus === 'Rejected'
+        ? { rejectionReason: note || 'Moderated by administrator.' }
+        : nextStatus === 'More Info Requested'
+          ? { founderFeedback: note || 'Administrator requested additional verification details.' }
+          : {}
+    return api('claims/' + encodeURIComponent(claim.claimId), 'PATCH', {
+      status: nextStatus,
+      extraData,
+    })
+  }
+
+  function confirmClaimModeration(claim: Claim, nextStatus: string) {
+    setActive({
+      label: `${nextStatus} claim ${claim.claimId}`,
+      detail: `This will change the ownership claim status to “${nextStatus}”.`,
+      run: () => moderateClaim(claim, nextStatus),
+      onSuccess: () => {
+        setSelectedClaim(null)
+        setClaimNote('')
+      },
+    })
   }
 
   const reports = data?.reports.filter(
@@ -323,10 +353,13 @@ export function Admin() {
                     { key: 'status', label: 'Status', render: u => <Badge tone={u.isAdmin ? 'warning' : u.banned ? 'danger' : 'found'}>{u.isAdmin ? 'Administrator' : u.banned ? 'Suspended' : 'Student'}</Badge> },
                     { key: 'actions', label: 'Actions', render: u => {
                       const isSelf = u.useremail?.trim().toLowerCase() === adminUser.useremail
-                      return !u.isAdmin && !isSelf ? <div className="report-actions">
+                      return <div className="report-actions">
+                        <Button onClick={() => setSelectedUser(u)}>Details</Button>
+                        {!u.isAdmin && !isSelf && <>
                         <Button onClick={() => setActive({ label: (u.banned ? 'Restore ' : 'Suspend ') + u.useremail, detail: u.banned ? 'This restores sign-in access for this account.' : 'Suspended users cannot sign in or keep an active session.', run: () => setAccountBanned(u.useremail, !u.banned) })}>{u.banned ? 'Restore' : 'Suspend'}</Button>
                         <Button variant="danger" onClick={() => setActive({ label: 'Delete account ' + u.useremail, detail: 'This permanently deletes the user account.', run: () => deleteAccount(u.useremail) })}>Delete</Button>
-                      </div> : null
+                        </>}
+                      </div>
                     } },
                   ]}
                 />
@@ -377,6 +410,31 @@ export function Admin() {
                 <Button disabled={busy} onClick={() => setActive(null)}>
                   Cancel
                 </Button>
+              </div>
+            </div>
+          </Modal>
+        )}
+
+        {selectedUser && (
+          <Modal title="User details" close={() => setSelectedUser(null)}>
+            <div className="report-stack">
+              <div className="row-title-line">
+                <div className="cell-primary">
+                  <strong>{selectedUser.username}</strong>
+                  <small>{selectedUser.useremail}</small>
+                </div>
+                <Badge tone={selectedUser.isAdmin ? 'warning' : selectedUser.banned ? 'danger' : 'found'}>
+                  {selectedUser.isAdmin ? 'Administrator' : selectedUser.banned ? 'Suspended' : 'Active'}
+                </Badge>
+              </div>
+              <div className="admin-user-details">
+                <div><span>Student ID</span><strong>{selectedUser.studentId || 'Not provided'}</strong></div>
+                <div><span>Department</span><strong>{selectedUser.department || 'Not provided'}</strong></div>
+                <div><span>Contact phone</span><strong>{selectedUser.contactPhone || 'Not provided'}</strong></div>
+                <div><span>Role</span><strong>{selectedUser.isAdmin ? 'Administrator' : 'Student'}</strong></div>
+              </div>
+              <div className="report-actions">
+                <Button onClick={() => setSelectedUser(null)}>Close</Button>
               </div>
             </div>
           </Modal>
@@ -459,26 +517,26 @@ export function Admin() {
                 <Button
                   variant="primary"
                   disabled={busy}
-                  onClick={() => void moderateClaim(selectedClaim, 'Approved & Meeting Scheduled')}
+                  onClick={() => confirmClaimModeration(selectedClaim, 'Approved & Meeting Scheduled')}
                 >
                   Approve
                 </Button>
                 <Button
                   disabled={busy}
-                  onClick={() => void moderateClaim(selectedClaim, 'More Info Requested')}
+                  onClick={() => confirmClaimModeration(selectedClaim, 'More Info Requested')}
                 >
                   Request info
                 </Button>
                 <Button
                   disabled={busy}
-                  onClick={() => void moderateClaim(selectedClaim, 'Pending Founder Approval')}
+                  onClick={() => confirmClaimModeration(selectedClaim, 'Pending Founder Approval')}
                 >
                   Reset pending
                 </Button>
                 <Button
                   variant="danger"
                   disabled={busy}
-                  onClick={() => void moderateClaim(selectedClaim, 'Rejected')}
+                  onClick={() => confirmClaimModeration(selectedClaim, 'Rejected')}
                 >
                   Reject
                 </Button>

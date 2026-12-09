@@ -442,6 +442,48 @@ html.light-theme .summary-banner {
   margin: -0.4rem 0 var(--s2);
 }
 
+.admin-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.85rem;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.admin-pagination > div {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.admin-user-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.admin-user-details > div {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+}
+
+.admin-user-details span {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.admin-user-details strong {
+  overflow-wrap: anywhere;
+}
+
 .admin-activity-card {
   min-height: 13rem;
 }
@@ -838,5 +880,16 @@ html.light-theme .summary-banner {
 
   .admin-section-nav button span {
     margin-left: 0;
+  }
+}
+
+@media (max-width: 520px) {
+  .admin-user-details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-pagination {
+    align-items: flex-start;
+    flex-direction: column;
   }
 }
