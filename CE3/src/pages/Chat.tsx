@@ -17,6 +17,7 @@ import { routes } from '../app/routes'
 import type { Student } from '../app/session'
 import { useAuth } from '../app/AuthContext'
 import { PageLayout } from '../layouts/AppLayout'
+import { ConversationAvatar, ConversationSidebar, NoConversationSelected } from '../features/chat/ChatComponents'
 import {
   Badge,
   Button,
@@ -26,7 +27,6 @@ import {
   Input,
   LoadingState,
   Modal,
-  SearchField,
   Select,
   Textarea,
 } from '../components/ui'
@@ -128,55 +128,17 @@ export function ChatPage() {
         !error && <LoadingState>Loading conversations…</LoadingState>
       ) : (
         <div className={`chat-layout ${id ? 'has-active-thread' : ''}`}>
-          <Card>
-            <header>
-              <h2>Conversations</h2>
-              <Badge>{data.chats.length}</Badge>
-            </header>
-            {data.chats.length > 0 && (
-              <div className="chat-search">
-                <SearchField
-                  label="Search conversations"
-                  placeholder="Search items or students"
-                  value={search}
-                  onChange={e => setSearch(e.target.value)}
-                />
-              </div>
-            )}
-            <div className="thread-list">
-              {filteredChats && filteredChats.length ? (
-                filteredChats.map(c => {
-                  const claim = linkedClaim(c, data.claims)
-                  const isOwner = c.lostUserEmail?.trim().toLowerCase() === user.useremail
-                  const counterpartEmail = isOwner ? c.finderEmail : c.lostUserEmail
-                  const counterpartName = displayNameFor(counterpartEmail, accounts)
-                  const lastMsg = c.messages?.[c.messages.length - 1]
-                  const count = unread(c)
-                  return (
-                    <Link
-                      className="thread-link"
-                      aria-current={id === c.chatId ? 'page' : undefined}
-                      to={'?chatId=' + encodeURIComponent(c.chatId)}
-                      key={c.chatId}
-                    >
-                      <div className="thread-head">
-                        <strong>{c.lostItemName || c.foundItemName || claim?.itemName || c.lostItemId}</strong>
-                        {count > 0 && <Badge tone="warning">{count} new</Badge>}
-                      </div>
-                      <small>
-                        {isOwner ? 'Finder' : 'Owner'}: {counterpartName} · {c.status}
-                      </small>
-                      {lastMsg && <small className="thread-preview">{lastMsg.text}</small>}
-                    </Link>
-                  )
-                })
-              ) : (
-                <EmptyState>
-                  {data.chats.length ? 'No conversations match your search.' : 'No conversations yet.'}
-                </EmptyState>
-              )}
-            </div>
-          </Card>
+          <ConversationSidebar
+            conversations={filteredChats || []}
+            claims={data.claims}
+            accounts={accounts}
+            currentEmail={user.useremail}
+            activeId={id}
+            search={search}
+            onSearchChange={setSearch}
+            allCount={data.chats.length}
+            unreadCount={unread}
+          />
 
           <div className="chat-thread-pane">
             {id && (
@@ -195,15 +157,13 @@ export function ChatPage() {
                 user={user}
                 refresh={() => reload(n => n + 1)}
               />
-            ) : (
+            ) : id ? (
               <Card>
                 <EmptyState>
-                  {id
-                    ? 'Conversation unavailable for this account.'
-                    : 'Select a conversation to view its messages.'}
+                  Conversation unavailable for this account.
                 </EmptyState>
               </Card>
-            )}
+            ) : <NoConversationSelected />}
           </div>
         </div>
       )}
@@ -380,12 +340,15 @@ function Thread({
   return (
     <Card>
       <header>
-        <div>
-          <h2>{itemTitle}</h2>
-          <small className="chat-meta">
-            {owner ? 'Finder' : 'Lost-item owner'}: <strong>{counterpartName}</strong> ({counterpartEmail})
-            {chat.matchScore ? ` · ${chat.matchScore}% match` : ''}
-          </small>
+        <div className="thread-title-with-avatar">
+          <ConversationAvatar name={counterpartName} />
+          <div>
+            <h2>{itemTitle}</h2>
+            <small className="chat-meta">
+              {owner ? 'Finder' : 'Lost-item owner'}: <strong>{counterpartName}</strong> ({counterpartEmail})
+              {chat.matchScore ? ` · ${chat.matchScore}% match` : ''}
+            </small>
+          </div>
         </div>
         <Badge tone={closed || verified ? 'found' : rejected ? 'danger' : 'warning'}>
           {closed ? 'Recovered' : rejected ? 'Rejected' : verified ? 'Verified' : 'Verification pending'}
