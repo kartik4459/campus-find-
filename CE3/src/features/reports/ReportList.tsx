@@ -41,7 +41,7 @@ export function ReportList({ compact = false, email }: { compact?: boolean; emai
   const terms = search.toLowerCase().trim().split(/\s+/).filter(Boolean)
   const hasFilters = terms.length > 0 || Object.values(filters).some(Boolean)
   const filtered = rows?.filter(r => {
-    const searchable = [r.itemName, r.description, r.zone, r.category, r.type, r.color]
+    const searchable = [r.itemName, r.description, r.zone, r.category, r.type, r.color, r.date, r.status]
       .join(' ')
       .toLowerCase()
     return (
