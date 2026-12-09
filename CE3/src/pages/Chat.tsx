@@ -18,6 +18,7 @@ import type { Student } from '../app/session'
 import { useAuth } from '../app/AuthContext'
 import { PageLayout } from '../layouts/AppLayout'
 import { ConversationAvatar, ConversationSidebar, NoConversationSelected } from '../features/chat/ChatComponents'
+import { MessageComposer, MessageList } from '../features/chat/MessageComponents'
 import {
   Badge,
   Button,
@@ -186,6 +187,8 @@ function Thread({
 }) {
   const [draft, write] = useState('')
   const [error, fail] = useState('')
+  const [sendError, setSendError] = useState('')
+  const [sendingMessage, setSendingMessage] = useState(false)
   const [busy, setBusy] = useState(false)
   const [schedule, plan] = useState(false)
   const [locationChoice, setLocationChoice] = useState(MEETING_LOCATIONS[0])
@@ -198,6 +201,7 @@ function Thread({
   const [nowMs, setNowMs] = useState(() => Date.now())
   const messagesRef = useRef<HTMLElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
+  const sendingMessageRef = useRef(false)
   const syncedClaimRef = useRef(false)
 
   const owner = chat.lostUserEmail?.trim().toLowerCase() === user.useremail
@@ -256,15 +260,17 @@ function Thread({
     return `${String(hours).padStart(2, '0')} : ${String(mins).padStart(2, '0')} : ${String(secs).padStart(2, '0')}`
   })()
 
-  async function run(work: () => Promise<void>) {
-    if (busy) return
+  async function run(work: () => Promise<void>): Promise<boolean> {
+    if (busy) return false
     setBusy(true)
     fail('')
     try {
       await work()
       window.dispatchEvent(new Event('campus-notifications'))
+      return true
     } catch (err) {
       fail(err instanceof Error ? err.message : 'Operation failed.')
+      return false
     } finally {
       setBusy(false)
       refresh()
@@ -327,12 +333,21 @@ function Thread({
 
   async function sendCurrentDraft() {
     const text = draft.trim()
-    if (!text) return
-    await run(async () => {
-      await sendMessage(chat, user, text)
-      write('')
-      await notify(user.username + ' sent you a message about ' + itemTitle + '.', 'chat_message')
-    })
+    if (!text || busy || sendingMessageRef.current) return
+    sendingMessageRef.current = true
+    setSendingMessage(true)
+    setSendError('')
+    try {
+      const sent = await run(async () => {
+        await sendMessage(chat, user, text)
+        write('')
+        await notify(user.username + ' sent you a message about ' + itemTitle + '.', 'chat_message')
+      })
+      if (!sent) setSendError('The send action didn’t finish. If the message does not appear, try again.')
+    } finally {
+      sendingMessageRef.current = false
+      setSendingMessage(false)
+    }
   }
 
   const todayStr = new Date().toISOString().split('T')[0]
@@ -447,33 +462,11 @@ function Thread({
         </section>
       )}
 
-      <section ref={messagesRef} className="messages" aria-label="Message history">
-        {chat.messages?.length ? (
-          chat.messages.map(m => {
-            if (m.senderId === 'SYSTEM') {
-              return (
-                <article key={m.id} className="bubble bubble-system">
-                  <p>{m.text}</p>
-                  <small>{new Date(m.timestamp).toLocaleString()}</small>
-                </article>
-              )
-            }
-            const mine = m.senderId?.trim().toLowerCase() === user.useremail
-            return (
-              <article key={m.id} className={'bubble ' + (mine ? 'mine' : '')}>
-                <strong>{mine ? 'You' : m.senderName || m.senderId}</strong>
-                <p>{m.text}</p>
-                <small>
-                  {new Date(m.timestamp).toLocaleString()}
-                  {mine && m.read ? ' · Read' : ''}
-                </small>
-              </article>
-            )
-          })
-        ) : (
-          <EmptyState>No messages yet.</EmptyState>
-        )}
-      </section>
+      <MessageList
+        containerRef={messagesRef}
+        messages={chat.messages || []}
+        currentUserEmail={user.useremail}
+      />
 
       {verified ? (
         <>
@@ -496,33 +489,19 @@ function Thread({
             ))}
           </div>
 
-          <form
-            className="report-stack"
-            onSubmit={e => {
-              e.preventDefault()
-              void sendCurrentDraft()
+          <MessageComposer
+            value={draft}
+            onChange={value => {
+              write(value)
+              setSendError('')
             }}
-          >
-            <label>
-              Message
-              <Textarea
-                ref={inputRef}
-                required
-                value={draft}
-                onChange={e => write(e.target.value)}
-                onKeyDown={e => {
-                  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && draft.trim() && !busy) {
-                    e.preventDefault()
-                    void sendCurrentDraft()
-                  }
-                }}
-                placeholder="Coordinate a safe public campus handover..."
-              />
-            </label>
-            <Button variant="primary" type="submit" disabled={busy || !draft.trim()}>
-              {busy ? 'Sending…' : 'Send message'}
-            </Button>
-          </form>
+            onSend={() => void sendCurrentDraft()}
+            sending={sendingMessage}
+            disabled={busy && !sendingMessage}
+            error={sendError}
+            textareaRef={inputRef}
+            placeholder="Coordinate a safe public campus handover..."
+          />
 
           <div className="handover-summary">
             <div className="row-title-line">

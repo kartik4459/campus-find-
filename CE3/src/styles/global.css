@@ -1595,6 +1595,21 @@ html.light-theme .auth-brand-aside {
   justify-self: end;
 }
 
+.message-bubble.group-middle,
+.message-bubble.group-end {
+  margin-top: -0.4rem;
+}
+
+.message-bubble:not(.mine):not(.bubble-system).group-middle,
+.message-bubble:not(.mine):not(.bubble-system).group-end {
+  border-top-left-radius: 5px;
+}
+
+.message-bubble.mine.group-middle,
+.message-bubble.mine.group-end {
+  border-top-right-radius: 5px;
+}
+
 html.light-theme .bubble.mine {
   background: linear-gradient(135deg, #7c3aed, #6d28d9);
   border-color: #6d28d9;
@@ -1625,6 +1640,56 @@ html.light-theme .bubble.mine small {
 .thread-link small {
   color: var(--muted);
   font-size: 0.78rem;
+}
+
+.message-composer {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.message-composer > label {
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.message-composer-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0.6rem;
+}
+
+.message-composer-row textarea {
+  min-height: 3.25rem;
+  max-height: 12rem;
+  resize: vertical;
+}
+
+.message-composer-row button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 44px;
+}
+
+.message-composer-hint,
+.message-send-status,
+.message-send-error {
+  font-size: 0.78rem;
+}
+
+.message-composer-hint {
+  color: var(--muted);
+}
+
+.message-send-status {
+  color: var(--lost);
+}
+
+.message-send-error {
+  color: var(--danger);
 }
 
 .quick-chip-btn {
@@ -1756,6 +1821,12 @@ html.light-theme .bubble.mine small {
   }
   .bubble {
     max-width: 94%;
+  }
+  .message-composer-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .message-composer-row button {
+    justify-self: end;
   }
   .card {
     padding: var(--s2);
