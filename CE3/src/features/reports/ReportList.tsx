@@ -146,7 +146,7 @@ export function ReportList({ compact = false, email }: { compact?: boolean; emai
               <article className="item-card" key={r.id}>
                 <div className="item-card-media">
                   {r.image ? (
-                    <img className="item-image" src={r.image} alt={r.itemName} />
+                    <img className="item-image" src={r.image} alt={r.itemName} loading="lazy" decoding="async" />
                   ) : (
                     <div className="item-image fallback">
                       <Package size={28} aria-hidden="true" />
