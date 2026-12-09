@@ -136,7 +136,18 @@ export function Profile() {
                       id="profile-full-name"
                       autoComplete="name"
                       value={name}
-                      onChange={event => setName(event.target.value)}
+                      onChange={event => {
+                        const value = event.target.value
+                        setName(value)
+                        if (fieldErrors.name) {
+                          setFieldErrors(current => ({
+                            ...current,
+                            name: value.trim().length < 2
+                              ? 'Enter a full name with at least 2 characters.'
+                              : undefined,
+                          }))
+                        }
+                      }}
                       aria-invalid={Boolean(fieldErrors.name)}
                       aria-describedby={fieldErrors.name ? 'profile-full-name-error' : undefined}
                       disabled={busy}
@@ -153,7 +164,18 @@ export function Profile() {
                       autoComplete="tel"
                       placeholder="+91 98765 43210"
                       value={phone}
-                      onChange={event => setPhone(event.target.value)}
+                      onChange={event => {
+                        const value = event.target.value
+                        setPhone(value)
+                        if (fieldErrors.phone) {
+                          setFieldErrors(current => ({
+                            ...current,
+                            phone: value.trim() && !/^\+?[0-9\s-]{8,}$/.test(value.trim())
+                              ? 'Enter a valid phone number with at least 8 digits.'
+                              : undefined,
+                          }))
+                        }
+                      }}
                       aria-invalid={Boolean(fieldErrors.phone)}
                       aria-describedby={fieldErrors.phone ? 'profile-phone-error' : undefined}
                       disabled={busy}

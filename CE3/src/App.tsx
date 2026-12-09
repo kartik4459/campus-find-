@@ -86,7 +86,7 @@ const screens = new Map<string, React.ReactNode>([
   [
     routes.chat,
     <Protected>
-      <Suspense fallback={<LoadingState>Loading messages?</LoadingState>}>
+      <Suspense fallback={<LoadingState>Loading messages…</LoadingState>}>
         <ChatPage />
       </Suspense>
     </Protected>,
@@ -94,7 +94,7 @@ const screens = new Map<string, React.ReactNode>([
   [
     routes.admin,
     <Protected admin>
-      <Suspense fallback={<LoadingState>Loading the admin console?</LoadingState>}>
+      <Suspense fallback={<LoadingState>Loading the admin console…</LoadingState>}>
         <Admin />
       </Suspense>
     </Protected>,

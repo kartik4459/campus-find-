@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type Key, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { CheckCircle2, ClipboardList, Hourglass, Users } from 'lucide-react'
+import { Activity, ClipboardList, FileText, Hourglass, LayoutDashboard, ShieldCheck, Users } from 'lucide-react'
 import { deleteAccount, listAccounts, setAccountBanned, type Account } from '../api/accounts'
 import { api } from '../api/core'
 import { listReports, type Report } from '../api/reports'
@@ -20,14 +20,93 @@ import {
 } from '../components/ui'
 import { PageLayout } from '../layouts/AppLayout'
 
-type Tab = 'reports' | 'users' | 'claims'
+type Tab = 'overview' | 'reports' | 'users' | 'claims'
+
+function AdminStatCard({
+  label,
+  value,
+  detail,
+  icon: Icon,
+  tone = '',
+}: {
+  label: string
+  value: number
+  detail: string
+  icon: typeof Users
+  tone?: string
+}) {
+  return (
+    <Card className="admin-stat-card">
+      <div className="stat-card-content">
+        <div className={`stat-icon-box ${tone}`.trim()}>
+          <Icon size={20} aria-hidden="true" />
+        </div>
+        <div>
+          <p>{label}</p>
+          <strong className="stat">{value}</strong>
+          <small>{detail}</small>
+        </div>
+      </div>
+    </Card>
+  )
+}
+
+function AdminTable<T>({
+  columns,
+  rows,
+  rowKey,
+  emptyMessage,
+  ariaLabel,
+}: {
+  columns: { key: string; label: string; render: (row: T) => ReactNode }[]
+  rows: T[]
+  rowKey: (row: T) => Key
+  emptyMessage: string
+  ariaLabel: string
+}) {
+  const pageSize = 10
+  const [page, setPage] = useState(0)
+  const pageCount = Math.max(1, Math.ceil(rows.length / pageSize))
+  const visiblePage = Math.min(page, pageCount - 1)
+  const pageRows = rows.slice(visiblePage * pageSize, (visiblePage + 1) * pageSize)
+
+  useEffect(() => {
+    setPage(current => Math.min(current, pageCount - 1))
+  }, [pageCount])
+
+  if (!rows.length) return <EmptyState>{emptyMessage}</EmptyState>
+  return (
+    <div>
+      <div className="table-wrap admin-table-wrap" role="region" tabIndex={0} aria-label={ariaLabel}>
+        <table className="data-table">
+          <thead><tr>{columns.map(column => <th key={column.key}>{column.label}</th>)}</tr></thead>
+          <tbody>
+            {pageRows.map(row => (
+              <tr key={rowKey(row)}>{columns.map(column => <td key={column.key}>{column.render(row)}</td>)}</tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {rows.length > pageSize && (
+        <nav className="admin-pagination" aria-label="Table pages">
+          <span>Showing {visiblePage * pageSize + 1}–{Math.min((visiblePage + 1) * pageSize, rows.length)} of {rows.length}</span>
+          <div>
+            <Button disabled={visiblePage === 0} onClick={() => setPage(visiblePage - 1)}>Previous</Button>
+            <span aria-live="polite">Page {visiblePage + 1} of {pageCount}</span>
+            <Button disabled={visiblePage >= pageCount - 1} onClick={() => setPage(visiblePage + 1)}>Next</Button>
+          </div>
+        </nav>
+      )}
+    </div>
+  )
+}
 
 export function Admin() {
   const { user: adminUser } = useAuth()
   const [data, setData] = useState<{ users: Account[]; reports: Report[]; claims: Claim[] }>()
   const [error, fail] = useState('')
   const [revision, reload] = useState(0)
-  const [tab, setTab] = useState<Tab>('reports')
+  const [tab, setTab] = useState<Tab>('overview')
 
   const [query, search] = useState('')
   const [typeFilter, setTypeFilter] = useState('')
@@ -39,13 +118,20 @@ export function Admin() {
   const [claimQuery, setClaimQuery] = useState('')
   const [claimStatusFilter, setClaimStatusFilter] = useState('')
 
-  const [active, setActive] = useState<{ label: string; detail?: string; run: () => Promise<unknown> } | null>(null)
+  const [active, setActive] = useState<{
+    label: string
+    detail?: string
+    run: () => Promise<unknown>
+    onSuccess?: () => void
+  } | null>(null)
   const [selectedReport, setSelectedReport] = useState<Report | null>(null)
+  const [selectedUser, setSelectedUser] = useState<Account | null>(null)
   const [selectedClaim, setSelectedClaim] = useState<Claim | null>(null)
   const [claimNote, setClaimNote] = useState('')
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
+    if (!adminUser?.isAdmin) return
     const c = new AbortController()
     Promise.all([
       listAccounts(c.signal),
@@ -59,7 +145,7 @@ export function Admin() {
         if (!c.signal.aborted) fail('Could not load admin records.')
       })
     return () => c.abort()
-  }, [revision])
+  }, [adminUser?.isAdmin, revision])
 
   if (!adminUser?.isAdmin) {
     return (
@@ -75,6 +161,7 @@ export function Admin() {
     fail('')
     try {
       await active.run()
+      active.onSuccess?.()
       setActive(null)
       reload(n => n + 1)
     } catch (err) {
@@ -84,30 +171,30 @@ export function Admin() {
     }
   }
 
-  async function moderateClaim(claim: Claim, nextStatus: string) {
-    if (busy) return
-    setBusy(true)
-    fail('')
-    try {
-      const note = claimNote.trim()
-      const extraData =
-        nextStatus === 'Rejected'
-          ? { rejectionReason: note || 'Moderated by administrator.' }
-          : nextStatus === 'More Info Requested'
-            ? { founderFeedback: note || 'Administrator requested additional verification details.' }
-            : {}
-      await api('claims/' + encodeURIComponent(claim.claimId), 'PATCH', {
-        status: nextStatus,
-        extraData,
-      })
-      setSelectedClaim(null)
-      setClaimNote('')
-      reload(n => n + 1)
-    } catch (err) {
-      fail(err instanceof Error ? err.message : 'Could not update claim.')
-    } finally {
-      setBusy(false)
-    }
+  function moderateClaim(claim: Claim, nextStatus: string) {
+    const note = claimNote.trim()
+    const extraData =
+      nextStatus === 'Rejected'
+        ? { rejectionReason: note || 'Moderated by administrator.' }
+        : nextStatus === 'More Info Requested'
+          ? { founderFeedback: note || 'Administrator requested additional verification details.' }
+          : {}
+    return api('claims/' + encodeURIComponent(claim.claimId), 'PATCH', {
+      status: nextStatus,
+      extraData,
+    })
+  }
+
+  function confirmClaimModeration(claim: Claim, nextStatus: string) {
+    setActive({
+      label: `${nextStatus} claim ${claim.claimId}`,
+      detail: `This will change the ownership claim status to “${nextStatus}”.`,
+      run: () => moderateClaim(claim, nextStatus),
+      onSuccess: () => {
+        setSelectedClaim(null)
+        setClaimNote('')
+      },
+    })
   }
 
   const reports = data?.reports.filter(
@@ -171,402 +258,144 @@ export function Admin() {
         {!data ? (
           !error && <LoadingState>Loading console…</LoadingState>
         ) : (
-          <>
-            <div className="stat-grid">
-              <Card>
-                <div className="stat-card-content">
-                  <div className="stat-icon-box">
-                    <Users size={20} aria-hidden="true" />
-                  </div>
-                  <div>
-                    <p>Registered users</p>
-                    <strong className="stat">
-                      {data.users.length} ({data.users.filter(u => u.banned).length} suspended)
-                    </strong>
-                  </div>
-                </div>
-              </Card>
-              <Card>
-                <div className="stat-card-content">
-                  <div className="stat-icon-box stat-icon-lost">
-                    <ClipboardList size={20} aria-hidden="true" />
-                  </div>
-                  <div>
-                    <p>Lost / found</p>
-                    <strong className="stat">
-                      {data.reports.filter(r => r.type === 'lost').length} /{' '}
-                      {data.reports.filter(r => r.type === 'found').length}
-                    </strong>
-                  </div>
-                </div>
-              </Card>
-              <Card>
-                <div className="stat-card-content">
-                  <div className="stat-icon-box stat-icon-warning">
-                    <Hourglass size={20} aria-hidden="true" />
-                  </div>
-                  <div>
-                    <p>Pending claims</p>
-                    <strong className="stat">
-                      {
-                        data.claims.filter(
-                          c => c.status.startsWith('Pending') || c.status === 'More Info Requested',
-                        ).length
-                      }
-                    </strong>
-                  </div>
-                </div>
-              </Card>
-              <Card>
-                <div className="stat-card-content">
-                  <div className="stat-icon-box stat-icon-found">
-                    <CheckCircle2 size={20} aria-hidden="true" />
-                  </div>
-                  <div>
-                    <p>Approved / recovered</p>
-                    <strong className="stat">
-                      {
-                        data.claims.filter(
-                          c => approved.includes(c.status) || c.status === 'Recovered',
-                        ).length
-                      }
-                    </strong>
-                  </div>
-                </div>
-              </Card>
-            </div>
-
-            <div className="report-actions" role="tablist" aria-label="Admin sections">
-              <Button
-                role="tab"
-                aria-selected={tab === 'reports'}
-                variant={tab === 'reports' ? 'primary' : 'secondary'}
-                onClick={() => setTab('reports')}
-              >
-                Reports ({data.reports.length})
-              </Button>
-              <Button
-                role="tab"
-                aria-selected={tab === 'users'}
-                variant={tab === 'users' ? 'primary' : 'secondary'}
-                onClick={() => setTab('users')}
-              >
-                Users ({data.users.length})
-              </Button>
-              <Button
-                role="tab"
-                aria-selected={tab === 'claims'}
-                variant={tab === 'claims' ? 'primary' : 'secondary'}
-                onClick={() => setTab('claims')}
-              >
-                Claims ({data.claims.length})
-              </Button>
-            </div>
+          <div className="admin-workspace">
+            <nav className="admin-section-nav" aria-label="Admin sections">
+              <span className="admin-nav-label">Workspace</span>
+              <button className={tab === 'overview' ? 'active' : ''} aria-current={tab === 'overview' ? 'page' : undefined} onClick={() => setTab('overview')}>
+                <LayoutDashboard size={18} aria-hidden="true" /> Overview
+              </button>
+              <button className={tab === 'reports' ? 'active' : ''} aria-current={tab === 'reports' ? 'page' : undefined} onClick={() => setTab('reports')}>
+                <ClipboardList size={18} aria-hidden="true" /> Reports <span>{data.reports.length}</span>
+              </button>
+              <button className={tab === 'users' ? 'active' : ''} aria-current={tab === 'users' ? 'page' : undefined} onClick={() => setTab('users')}>
+                <Users size={18} aria-hidden="true" /> Users <span>{data.users.length}</span>
+              </button>
+              <button className={tab === 'claims' ? 'active' : ''} aria-current={tab === 'claims' ? 'page' : undefined} onClick={() => setTab('claims')}>
+                <ShieldCheck size={18} aria-hidden="true" /> Claims <span>{data.claims.length}</span>
+              </button>
+            </nav>
+            <div className="admin-workspace-content">
+            {tab === 'overview' && (
+              <div className="report-stack">
+                <section aria-label="Dashboard overview" className="stat-grid admin-overview-stats">
+                  <AdminStatCard label="Total users" value={data.users.length} detail={`${data.users.filter(u => u.banned).length} suspended`} icon={Users} />
+                  <AdminStatCard label="Total reports" value={data.reports.length} detail={`${data.reports.filter(r => r.type === 'lost').length} lost · ${data.reports.filter(r => r.type === 'found').length} found`} icon={FileText} tone="stat-icon-lost" />
+                  <AdminStatCard label="Pending reports" value={data.reports.filter(r => r.status?.trim().toLowerCase().startsWith('pending')).length} detail="Marked pending by the reports API" icon={Hourglass} tone="stat-icon-warning" />
+                  <AdminStatCard label="Pending claims" value={data.claims.filter(c => c.status.startsWith('Pending') || c.status === 'More Info Requested').length} detail="Awaiting ownership review" icon={Activity} tone="stat-icon-found" />
+                </section>
+                <Card className="admin-activity-card">
+                  <header>
+                    <div>
+                      <h2>Recent activity</h2>
+                      <p className="admin-section-description">Latest changes across CampusFind</p>
+                    </div>
+                  </header>
+                  <EmptyState>The available APIs do not provide a recent activity feed yet.</EmptyState>
+                </Card>
+              </div>
+            )}
 
             {tab === 'reports' && (
               <Card>
                 <header>
-                  <h2>System reports</h2>
+                  <h2>Report management</h2>
                 </header>
+                <div className="admin-management-summary">{data.reports.length} reports available</div>
                 <div className="report-filters">
-                  <SearchField
-                    label="Search reports"
-                    value={query}
-                    onChange={e => search(e.target.value)}
-                    placeholder="Search item, ID, zone, reporter"
-                  />
-                  <Select
-                    aria-label="Report type"
-                    value={typeFilter}
-                    onChange={e => setTypeFilter(e.target.value)}
-                  >
-                    <option value="">All types</option>
-                    <option value="lost">lost</option>
-                    <option value="found">found</option>
+                  <SearchField label="Search reports" value={query} onChange={e => search(e.target.value)} placeholder="Search item, ID, zone, reporter" />
+                  <Select aria-label="Report type" value={typeFilter} onChange={e => setTypeFilter(e.target.value)}>
+                    <option value="">All types</option><option value="lost">lost</option><option value="found">found</option>
                   </Select>
-                  <Select
-                    aria-label="Report status"
-                    value={reportStatusFilter}
-                    onChange={e => setReportStatusFilter(e.target.value)}
-                  >
-                    <option value="">All statuses</option>
-                    {reportStatuses.map(status => (
-                      <option key={status} value={status}>
-                        {status}
-                      </option>
-                    ))}
+                  <Select aria-label="Report status" value={reportStatusFilter} onChange={e => setReportStatusFilter(e.target.value)}>
+                    <option value="">All statuses</option>{reportStatuses.map(status => <option key={status} value={status}>{status}</option>)}
                   </Select>
                 </div>
-                {reports?.length ? (
-                  <div className="table-wrap">
-                    <table className="data-table">
-                      <thead>
-                        <tr>
-                          <th>Item &amp; ID</th>
-                          <th>Type</th>
-                          <th>Reporter</th>
-                          <th>Zone &amp; Date</th>
-                          <th>Status</th>
-                          <th>Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {reports.map(r => {
-                          const isRecovered = r.status === 'Recovered'
-                          const nextStatus = isRecovered ? 'Searching' : 'Recovered'
-                          return (
-                            <tr key={r.id}>
-                              <td>
-                                <div className="cell-primary">
-                                  <strong>{r.itemName}</strong>
-                                  <small>{r.id}</small>
-                                </div>
-                              </td>
-                              <td>
-                                <Badge tone={r.type}>{r.type}</Badge>
-                              </td>
-                              <td>
-                                <div className="cell-primary">
-                                  <strong>{r.postedBy || 'Unknown'}</strong>
-                                  <small>{r.postedByEmail || '—'}</small>
-                                </div>
-                              </td>
-                              <td>
-                                <div className="cell-primary">
-                                  <strong>{r.zone || 'Campus'}</strong>
-                                  <small>{r.date || 'No date'}</small>
-                                </div>
-                              </td>
-                              <td>
-                                <Badge tone={isRecovered ? 'found' : 'neutral'}>
-                                  {r.status || 'Open'}
-                                </Badge>
-                              </td>
-                              <td>
-                                <div className="report-actions">
-                                  <Button onClick={() => setSelectedReport(r)}>Details</Button>
-                                  <Button
-                                    onClick={() =>
-                                      setActive({
-                                        label: `Mark ${r.itemName} as ${nextStatus}`,
-                                        run: () =>
-                                          api('reports', 'POST', {
-                                            ...r,
-                                            contactName: r.contactName || r.postedBy || 'Campus Student',
-                                            contactEmail: r.contactEmail || r.postedByEmail || '',
-                                            status: nextStatus,
-                                          }),
-                                      })
-                                    }
-                                  >
-                                    {isRecovered ? 'Reopen' : 'Mark recovered'}
-                                  </Button>
-                                  <Button
-                                    variant="danger"
-                                    onClick={() =>
-                                      setActive({
-                                        label: 'Delete report ' + r.itemName,
-                                        detail:
-                                          'This also removes related claims, chats, and notifications.',
-                                        run: () => api('reports/' + encodeURIComponent(r.id), 'DELETE'),
-                                      })
-                                    }
-                                  >
-                                    Delete
-                                  </Button>
-                                </div>
-                              </td>
-                            </tr>
-                          )
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                ) : (
-                  <EmptyState>No matching reports.</EmptyState>
-                )}
+                <AdminTable
+                  rows={reports || []}
+                  rowKey={report => report.id}
+                  emptyMessage="No matching reports."
+                  ariaLabel="Report table. Scroll horizontally to view all columns."
+                  columns={[
+                    { key: 'item', label: 'Item & ID', render: r => <div className="cell-primary"><strong>{r.itemName}</strong><small>{r.id}</small></div> },
+                    { key: 'type', label: 'Type', render: r => <Badge tone={r.type}>{r.type}</Badge> },
+                    { key: 'reporter', label: 'Reporter', render: r => <div className="cell-primary"><strong>{r.postedBy || 'Unknown'}</strong><small>{r.postedByEmail || '—'}</small></div> },
+                    { key: 'zone', label: 'Zone & Date', render: r => <div className="cell-primary"><strong>{r.zone || 'Campus'}</strong><small>{r.date || 'No date'}</small></div> },
+                    { key: 'status', label: 'Status', render: r => <Badge tone={r.status === 'Recovered' ? 'found' : 'neutral'}>{r.status || 'Open'}</Badge> },
+                    { key: 'actions', label: 'Actions', render: r => {
+                      const isRecovered = r.status === 'Recovered'
+                      const nextStatus = isRecovered ? 'Searching' : 'Recovered'
+                      return <div className="report-actions">
+                        <Button onClick={() => setSelectedReport(r)}>Details</Button>
+                        <Button onClick={() => setActive({ label: `Mark ${r.itemName} as ${nextStatus}`, run: () => api('reports', 'POST', { ...r, contactName: r.contactName || r.postedBy || 'Campus Student', contactEmail: r.contactEmail || r.postedByEmail || '', status: nextStatus }) })}>{isRecovered ? 'Reopen' : 'Mark recovered'}</Button>
+                        <Button variant="danger" onClick={() => setActive({ label: 'Delete report ' + r.itemName, detail: 'This also removes related claims, chats, and notifications.', run: () => api('reports/' + encodeURIComponent(r.id), 'DELETE') })}>Delete</Button>
+                      </div>
+                    } },
+                  ]}
+                />
               </Card>
             )}
 
             {tab === 'users' && (
               <Card>
-                <header>
-                  <h2>Registered users</h2>
-                </header>
+                <header><h2>User management</h2></header>
+                <div className="admin-management-summary">{data.users.length} accounts available</div>
                 <div className="report-filters">
-                  <SearchField
-                    label="Search users"
-                    value={userQuery}
-                    onChange={e => setUserQuery(e.target.value)}
-                    placeholder="Search name, email, student ID, department"
-                  />
-                  <Select
-                    aria-label="User status"
-                    value={userStatusFilter}
-                    onChange={e => setUserStatusFilter(e.target.value)}
-                  >
-                    <option value="">All accounts</option>
-                    <option value="active">Active students</option>
-                    <option value="banned">Suspended</option>
-                    <option value="admin">Administrators</option>
+                  <SearchField label="Search users" value={userQuery} onChange={e => setUserQuery(e.target.value)} placeholder="Search name, email, student ID, department" />
+                  <Select aria-label="User status" value={userStatusFilter} onChange={e => setUserStatusFilter(e.target.value)}>
+                    <option value="">All accounts</option><option value="active">Active students</option><option value="banned">Suspended</option><option value="admin">Administrators</option>
                   </Select>
                 </div>
-                {users?.length ? (
-                  <div className="table-wrap">
-                    <table className="data-table">
-                      <thead>
-                        <tr>
-                          <th>Student</th>
-                          <th>Student ID</th>
-                          <th>Department</th>
-                          <th>Status</th>
-                          <th>Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {users.map(u => {
-                          const isSelf = u.useremail?.trim().toLowerCase() === adminUser.useremail
-                          return (
-                            <tr key={u.useremail}>
-                              <td>
-                                <div className="cell-primary">
-                                  <strong>{u.username}</strong>
-                                  <small>{u.useremail}</small>
-                                </div>
-                              </td>
-                              <td>{u.studentId || '—'}</td>
-                              <td>{u.department || '—'}</td>
-                              <td>
-                                <Badge
-                                  tone={u.isAdmin ? 'warning' : u.banned ? 'danger' : 'found'}
-                                >
-                                  {u.isAdmin ? 'Administrator' : u.banned ? 'Suspended' : 'Student'}
-                                </Badge>
-                              </td>
-                              <td>
-                                {!u.isAdmin && !isSelf && (
-                                  <div className="report-actions">
-                                    <Button
-                                      onClick={() =>
-                                        setActive({
-                                          label: (u.banned ? 'Restore ' : 'Suspend ') + u.useremail,
-                                          detail: u.banned
-                                            ? 'This restores sign-in access for this account.'
-                                            : 'Suspended users cannot sign in or keep an active session.',
-                                          run: () => setAccountBanned(u.useremail, !u.banned),
-                                        })
-                                      }
-                                    >
-                                      {u.banned ? 'Restore' : 'Suspend'}
-                                    </Button>
-                                    <Button
-                                      variant="danger"
-                                      onClick={() =>
-                                        setActive({
-                                          label: 'Delete account ' + u.useremail,
-                                          detail: 'This permanently deletes the user account.',
-                                          run: () => deleteAccount(u.useremail),
-                                        })
-                                      }
-                                    >
-                                      Delete
-                                    </Button>
-                                  </div>
-                                )}
-                              </td>
-                            </tr>
-                          )
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                ) : (
-                  <EmptyState>No matching user accounts.</EmptyState>
-                )}
+                <AdminTable
+                  rows={users || []}
+                  rowKey={account => account.useremail}
+                  emptyMessage="No matching user accounts."
+                  ariaLabel="User table. Scroll horizontally to view all columns."
+                  columns={[
+                    { key: 'student', label: 'Student', render: u => <div className="cell-primary"><strong>{u.username}</strong><small>{u.useremail}</small></div> },
+                    { key: 'student-id', label: 'Student ID', render: u => u.studentId || '—' },
+                    { key: 'department', label: 'Department', render: u => u.department || '—' },
+                    { key: 'status', label: 'Status', render: u => <Badge tone={u.isAdmin ? 'warning' : u.banned ? 'danger' : 'found'}>{u.isAdmin ? 'Administrator' : u.banned ? 'Suspended' : 'Student'}</Badge> },
+                    { key: 'actions', label: 'Actions', render: u => {
+                      const isSelf = u.useremail?.trim().toLowerCase() === adminUser.useremail
+                      return <div className="report-actions">
+                        <Button onClick={() => setSelectedUser(u)}>Details</Button>
+                        {!u.isAdmin && !isSelf && <>
+                        <Button onClick={() => setActive({ label: (u.banned ? 'Restore ' : 'Suspend ') + u.useremail, detail: u.banned ? 'This restores sign-in access for this account.' : 'Suspended users cannot sign in or keep an active session.', run: () => setAccountBanned(u.useremail, !u.banned) })}>{u.banned ? 'Restore' : 'Suspend'}</Button>
+                        <Button variant="danger" onClick={() => setActive({ label: 'Delete account ' + u.useremail, detail: 'This permanently deletes the user account.', run: () => deleteAccount(u.useremail) })}>Delete</Button>
+                        </>}
+                      </div>
+                    } },
+                  ]}
+                />
               </Card>
             )}
 
             {tab === 'claims' && (
               <Card>
-                <header>
-                  <h2>Ownership claims</h2>
-                </header>
+                <header><h2>Ownership claims</h2></header>
                 <div className="report-filters">
-                  <SearchField
-                    label="Search claims"
-                    value={claimQuery}
-                    onChange={e => setClaimQuery(e.target.value)}
-                    placeholder="Search claim ID, item, claimant, reporter"
-                  />
-                  <Select
-                    aria-label="Claim status"
-                    value={claimStatusFilter}
-                    onChange={e => setClaimStatusFilter(e.target.value)}
-                  >
-                    <option value="">All statuses</option>
-                    <option value="pending">Pending / Info Requested</option>
-                    <option value="approved">Approved / Recovered</option>
-                    <option value="rejected">Rejected</option>
+                  <SearchField label="Search claims" value={claimQuery} onChange={e => setClaimQuery(e.target.value)} placeholder="Search claim ID, item, claimant, reporter" />
+                  <Select aria-label="Claim status" value={claimStatusFilter} onChange={e => setClaimStatusFilter(e.target.value)}>
+                    <option value="">All statuses</option><option value="pending">Pending / Info Requested</option><option value="approved">Approved / Recovered</option><option value="rejected">Rejected</option>
                   </Select>
                 </div>
-                {claims?.length ? (
-                  <div className="table-wrap">
-                    <table className="data-table">
-                      <thead>
-                        <tr>
-                          <th>Claim &amp; Item</th>
-                          <th>Claimant</th>
-                          <th>Reporter</th>
-                          <th>Status</th>
-                          <th>Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {claims.map(c => (
-                          <tr key={c.claimId}>
-                            <td>
-                              <div className="cell-primary">
-                                <strong>{c.itemName || c.itemId}</strong>
-                                <small>{c.claimId}</small>
-                              </div>
-                            </td>
-                            <td>{c.claimedByEmail}</td>
-                            <td>{c.reporterEmail}</td>
-                            <td>
-                              <Badge
-                                tone={
-                                  approved.includes(c.status) || c.status === 'Recovered'
-                                    ? 'found'
-                                    : c.status === 'Rejected'
-                                      ? 'danger'
-                                      : 'warning'
-                                }
-                              >
-                                {c.status}
-                              </Badge>
-                            </td>
-                            <td>
-                              <Button
-                                onClick={() => {
-                                  fail('')
-                                  setClaimNote('')
-                                  setSelectedClaim(c)
-                                }}
-                              >
-                                Inspect
-                              </Button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                ) : (
-                  <EmptyState>No matching claims.</EmptyState>
-                )}
+                <AdminTable
+                  rows={claims || []}
+                  rowKey={claim => claim.claimId}
+                  emptyMessage="No matching claims."
+                  ariaLabel="Ownership claims table. Scroll horizontally to view all columns."
+                  columns={[
+                    { key: 'claim', label: 'Claim & Item', render: c => <div className="cell-primary"><strong>{c.itemName || c.itemId}</strong><small>{c.claimId}</small></div> },
+                    { key: 'claimant', label: 'Claimant', render: c => c.claimedByEmail },
+                    { key: 'reporter', label: 'Reporter', render: c => c.reporterEmail },
+                    { key: 'status', label: 'Status', render: c => <Badge tone={approved.includes(c.status) || c.status === 'Recovered' ? 'found' : c.status === 'Rejected' ? 'danger' : 'warning'}>{c.status}</Badge> },
+                    { key: 'actions', label: 'Actions', render: c => <Button onClick={() => { fail(''); setClaimNote(''); setSelectedClaim(c) }}>Inspect</Button> },
+                  ]}
+                />
               </Card>
             )}
-          </>
+            </div>
+          </div>
         )}
 
         {active && (
@@ -586,6 +415,31 @@ export function Admin() {
                 <Button disabled={busy} onClick={() => setActive(null)}>
                   Cancel
                 </Button>
+              </div>
+            </div>
+          </Modal>
+        )}
+
+        {selectedUser && (
+          <Modal title="User details" close={() => setSelectedUser(null)}>
+            <div className="report-stack">
+              <div className="row-title-line">
+                <div className="cell-primary">
+                  <strong>{selectedUser.username}</strong>
+                  <small>{selectedUser.useremail}</small>
+                </div>
+                <Badge tone={selectedUser.isAdmin ? 'warning' : selectedUser.banned ? 'danger' : 'found'}>
+                  {selectedUser.isAdmin ? 'Administrator' : selectedUser.banned ? 'Suspended' : 'Active'}
+                </Badge>
+              </div>
+              <div className="admin-user-details">
+                <div><span>Student ID</span><strong>{selectedUser.studentId || 'Not provided'}</strong></div>
+                <div><span>Department</span><strong>{selectedUser.department || 'Not provided'}</strong></div>
+                <div><span>Contact phone</span><strong>{selectedUser.contactPhone || 'Not provided'}</strong></div>
+                <div><span>Role</span><strong>{selectedUser.isAdmin ? 'Administrator' : 'Student'}</strong></div>
+              </div>
+              <div className="report-actions">
+                <Button onClick={() => setSelectedUser(null)}>Close</Button>
               </div>
             </div>
           </Modal>
@@ -668,26 +522,26 @@ export function Admin() {
                 <Button
                   variant="primary"
                   disabled={busy}
-                  onClick={() => void moderateClaim(selectedClaim, 'Approved & Meeting Scheduled')}
+                  onClick={() => confirmClaimModeration(selectedClaim, 'Approved & Meeting Scheduled')}
                 >
                   Approve
                 </Button>
                 <Button
                   disabled={busy}
-                  onClick={() => void moderateClaim(selectedClaim, 'More Info Requested')}
+                  onClick={() => confirmClaimModeration(selectedClaim, 'More Info Requested')}
                 >
                   Request info
                 </Button>
                 <Button
                   disabled={busy}
-                  onClick={() => void moderateClaim(selectedClaim, 'Pending Founder Approval')}
+                  onClick={() => confirmClaimModeration(selectedClaim, 'Pending Founder Approval')}
                 >
                   Reset pending
                 </Button>
                 <Button
                   variant="danger"
                   disabled={busy}
-                  onClick={() => void moderateClaim(selectedClaim, 'Rejected')}
+                  onClick={() => confirmClaimModeration(selectedClaim, 'Rejected')}
                 >
                   Reject
                 </Button>

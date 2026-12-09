@@ -36,11 +36,29 @@ export interface Conversation extends Chat {
 
 export const chatPath = (id: string) => 'chats/' + encodeURIComponent(id)
 
+function parsedTime(value?: string): number {
+  if (!value) return 0
+  const parsed = Date.parse(value)
+  return Number.isFinite(parsed) ? parsed : 0
+}
+
+function sortMessages(messages: Message[] = []): Message[] {
+  return [...messages].sort((first, second) => {
+    const firstTime = parsedTime(first.timestamp)
+    const secondTime = parsedTime(second.timestamp)
+    if (!firstTime && !secondTime) return 0
+    if (!firstTime) return 1
+    if (!secondTime) return -1
+    return firstTime - secondTime
+  })
+}
+
 function lastActivityTime(chat: Conversation): number {
-  const lastMsg = chat.messages?.[chat.messages.length - 1]?.timestamp
-  const raw = lastMsg || chat.updatedAt || chat.createdAt || ''
-  const parsed = new Date(raw).getTime()
-  return Number.isNaN(parsed) ? 0 : parsed
+  const latestMessageTime = (chat.messages || []).reduce(
+    (latest, message) => Math.max(latest, parsedTime(message.timestamp)),
+    0,
+  )
+  return Math.max(latestMessageTime, parsedTime(chat.updatedAt), parsedTime(chat.createdAt))
 }
 
 export async function inbox(email: string, signal: AbortSignal) {
@@ -52,6 +70,7 @@ export async function inbox(email: string, signal: AbortSignal) {
   return {
     chats: chats
       .filter(c => [c.finderEmail, c.lostUserEmail].some(e => e?.trim().toLowerCase() === normalized))
+      .map(chat => ({ ...chat, messages: sortMessages(chat.messages) }))
       .sort((a, b) => lastActivityTime(b) - lastActivityTime(a)),
     claims: claims.filter(c => [c.reporterEmail, c.claimedByEmail].some(e => e?.trim().toLowerCase() === normalized)),
   }
