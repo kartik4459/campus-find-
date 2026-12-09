@@ -44,7 +44,13 @@ export function Dashboard() {
 function Summary({ email, name }: { email: string; name: string }) {
   const { data, error, retry } = useReports(email)
   const recent = [...(data ?? [])]
-    .sort((a, b) => (b.createdAt || b.date || '').localeCompare(a.createdAt || a.date || ''))
+    .sort((a, b) => {
+      const time = (report: NonNullable<typeof data>[number]) => {
+        const value = Date.parse(report.createdAt || report.date || '')
+        return Number.isFinite(value) ? value : Number.NEGATIVE_INFINITY
+      }
+      return time(b) - time(a)
+    })
     .slice(0, 6)
 
   return (
