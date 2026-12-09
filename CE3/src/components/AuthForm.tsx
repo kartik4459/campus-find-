@@ -13,10 +13,11 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import type { PasswordStrength } from '../app/authValidation'
+import { departments } from '../app/departments'
 import { routes } from '../app/routes'
 import type { Student } from '../app/session'
 import logoImg from '../assets/campusfind-logo.png'
-import { Button, Card, FormField, Input, Notice } from './ui'
+import { Button, Card, FormField, Input, Notice, Select } from './ui'
 
 interface IconInputFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   id: string
@@ -43,6 +44,26 @@ export const IconInputField = forwardRef<HTMLInputElement, IconInputFieldProps>(
     )
   },
 )
+
+export function StudentFields({ prefix, errors, disabled }: {
+  prefix: string
+  errors: { studentId?: string; department?: string }
+  disabled: boolean
+}) {
+  return (
+    <>
+      <FormField id={prefix + '-student-id'} label="Student ID" error={errors.studentId}>
+        <Input name="studentId" required disabled={disabled} />
+      </FormField>
+      <FormField id={prefix + '-department'} label="Department" error={errors.department}>
+        <Select name="department" required disabled={disabled} defaultValue="">
+          <option value="">Select your department</option>
+          {departments.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </Select>
+      </FormField>
+    </>
+  )
+}
 
 interface PasswordInputFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> {
   id: string

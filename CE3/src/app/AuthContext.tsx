@@ -1,11 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
-import { listAccounts, login as loginRequest } from '../api/accounts'
+import { listAccounts, login as loginRequest, type Credentials } from '../api/accounts'
 import { currentStudent, isAdminEmail, logout as clearSession, saveSession, type Student } from './session'
 
 export interface AuthContextValue {
   user: Student | null
   loading: boolean
-  login: (email: string, password: string, remember: boolean) => Promise<Student>
+  login: (credentials: Credentials, remember: boolean) => Promise<Student>
   logout: (reason?: string) => void
   updateUser: (student: Student) => void
 }
@@ -77,8 +77,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  const login = useCallback(async (email: string, password: string, remember: boolean) => {
-    const response = await loginRequest({ email, password })
+  const login = useCallback(async (credentials: Credentials, remember: boolean) => {
+    const response = await loginRequest(credentials)
     if (!response?.user?.useremail || !response.user.username) {
       throw new Error('CampusFind returned an incomplete sign-in response.')
     }

@@ -11,12 +11,14 @@ const { loginRequest, listAccounts } = vi.hoisted(() => ({
 
 vi.mock('../api/accounts', () => ({ login: loginRequest, listAccounts }))
 
+const credentials = { email: 'alex@campus.edu', password: 'password', studentId: 'STU1', department: 'Engineering' }
+
 function AuthControls() {
   const { user, loading, login, logout } = useAuth()
   return (
     <div>
       <p>{loading ? 'auth-loading' : user?.username || 'signed-out'}</p>
-      <button onClick={() => void login('alex@campus.edu', 'password', true)}>Test login</button>
+      <button onClick={() => void login(credentials, true)}>Test login</button>
       <button onClick={() => logout()}>Test logout</button>
     </div>
   )
@@ -51,7 +53,7 @@ describe('AuthContext', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Test login' }))
     expect(await screen.findByText('Alex Morgan')).toBeInTheDocument()
-    expect(loginRequest).toHaveBeenCalledWith({ email: 'alex@campus.edu', password: 'password' })
+    expect(loginRequest).toHaveBeenCalledWith(credentials)
     expect(localStorage.getItem('isLoggedIn')).toBe('true')
 
     fireEvent.click(screen.getByRole('button', { name: 'Test logout' }))
