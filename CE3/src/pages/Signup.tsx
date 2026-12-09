@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Mail, ShieldCheck, User, UserPlus } from 'lucide-react'
+import { Mail, Phone, ShieldCheck, User, UserPlus } from 'lucide-react'
 import { signup } from '../api/accounts'
 import { ApiError } from '../api/core'
 import {
@@ -10,6 +10,7 @@ import {
   validateFullName,
   validateSignupPassword,
 } from '../app/authValidation'
+import { useAuthForm } from '../app/useAuthForm'
 import { routes } from '../app/routes'
 import { consumeSessionNotice, saveSession } from '../app/session'
 import { useAuth } from '../app/AuthContext'
@@ -18,36 +19,27 @@ import {
   AuthSubmitButton,
   IconInputField,
   PasswordInputField,
+  StudentFields,
   PasswordStrengthMeter,
 } from '../components/AuthForm'
 import { ErrorState } from '../components/ui'
 
-type SignupField = 'fullName' | 'email' | 'password' | 'confirmPassword'
-type FieldErrors = Partial<Record<SignupField, string>>
-type TouchedFields = Record<SignupField, boolean>
-
 export function Signup() {
   const { user: activeUser } = useAuth()
-  const [fullName, setFullName] = useState('')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [confirmPassword, setConfirmPassword] = useState('')
-  const [touched, setTouched] = useState<TouchedFields>({
-    fullName: false,
-    email: false,
-    password: false,
-    confirmPassword: false,
-  })
-  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
+  const { errors: fieldErrors, refresh, validatedValues, password } = useAuthForm(value => ({
+    fullName: validateFullName(value('fullName')),
+    email: validateEmail(value('email'), 'university email address'),
+    contactPhone: /^\+?[0-9\s-]{8,}$/.test(value('contactPhone').trim()) ? undefined : 'Enter a valid contact phone number.',
+    studentId: value('studentId').trim().length >= 4 ? undefined : 'Student ID must be at least 4 characters long.',
+    department: value('department') ? undefined : 'Select your department.',
+    password: validateSignupPassword(value('password')),
+    confirmPassword: validateConfirmPassword(value('password'), value('confirmPassword')),
+  }))
   const [submitError, setSubmitError] = useState('')
   const [sessionNotice, setSessionNotice] = useState('')
   const [busy, setBusy] = useState(false)
   const submitting = useRef(false)
 
-  const fullNameRef = useRef<HTMLInputElement>(null)
-  const emailRef = useRef<HTMLInputElement>(null)
-  const passwordRef = useRef<HTMLInputElement>(null)
-  const confirmPasswordRef = useRef<HTMLInputElement>(null)
 
   const location = useLocation()
   const navigate = useNavigate()
@@ -67,118 +59,24 @@ export function Signup() {
 
   const strength = evaluatePasswordStrength(password)
 
-  function validateField(
-    field: SignupField,
-    values = { fullName, email, password, confirmPassword },
-  ): string | undefined {
-    switch (field) {
-      case 'fullName':
-        return validateFullName(values.fullName)
-      case 'email':
-        return validateEmail(values.email, 'university email address')
-      case 'password':
-        return validateSignupPassword(values.password)
-      case 'confirmPassword':
-        return validateConfirmPassword(values.password, values.confirmPassword)
-    }
-  }
-
-  function handleFullNameChange(value: string) {
-    setFullName(value)
-    setSubmitError('')
-    if (touched.fullName || fieldErrors.fullName) {
-      setFieldErrors(prev => ({ ...prev, fullName: validateFullName(value) }))
-    }
-  }
-
-  function handleEmailChange(value: string) {
-    setEmail(value)
-    setSubmitError('')
-    if (touched.email || fieldErrors.email) {
-      setFieldErrors(prev => ({
-        ...prev,
-        email: validateEmail(value, 'university email address'),
-      }))
-    }
-  }
-
-  function handlePasswordChange(value: string) {
-    setPassword(value)
-    setSubmitError('')
-    setFieldErrors(prev => ({
-      ...prev,
-      password:
-        touched.password || prev.password ? validateSignupPassword(value) : prev.password,
-      confirmPassword:
-        touched.confirmPassword || prev.confirmPassword
-          ? validateConfirmPassword(value, confirmPassword)
-          : prev.confirmPassword,
-    }))
-  }
-
-  function handleConfirmPasswordChange(value: string) {
-    setConfirmPassword(value)
-    setSubmitError('')
-    if (touched.confirmPassword || fieldErrors.confirmPassword) {
-      setFieldErrors(prev => ({
-        ...prev,
-        confirmPassword: validateConfirmPassword(password, value),
-      }))
-    }
-  }
-
-  function handleBlur(field: SignupField) {
-    setTouched(prev => ({ ...prev, [field]: true }))
-    setFieldErrors(prev => ({
-      ...prev,
-      [field]: validateField(field),
-    }))
-  }
-
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (submitting.current) return
 
-    const nextErrors: FieldErrors = {
-      fullName: validateFullName(fullName),
-      email: validateEmail(email, 'university email address'),
-      password: validateSignupPassword(password),
-      confirmPassword: validateConfirmPassword(password, confirmPassword),
-    }
-
-    setTouched({
-      fullName: true,
-      email: true,
-      password: true,
-      confirmPassword: true,
-    })
-    setFieldErrors(nextErrors)
+    const value = validatedValues(event.currentTarget)
     setSubmitError('')
-
-    if (nextErrors.fullName) {
-      fullNameRef.current?.focus()
-      return
-    }
-    if (nextErrors.email) {
-      emailRef.current?.focus()
-      return
-    }
-    if (nextErrors.password) {
-      passwordRef.current?.focus()
-      return
-    }
-    if (nextErrors.confirmPassword) {
-      confirmPasswordRef.current?.focus()
-      return
-    }
+    if (!value) return
 
     submitting.current = true
     setBusy(true)
     try {
       const response = await signup({
-        username: fullName.trim(),
-        useremail: email.trim().toLowerCase(),
-        userpassword: password,
+        username: value('fullName').trim(),
+        useremail: value('email').trim().toLowerCase(),
+        userpassword: value('password'),
+        contactPhone: value('contactPhone').trim(),
+        studentId: value('studentId').trim(),
+        department: value('department'),
       })
       if (!response?.user?.useremail) {
         throw new Error('CampusFind returned an incomplete registration response.')
@@ -195,7 +93,7 @@ export function Signup() {
         err instanceof ApiError &&
         (err.status === 409 || /duplicate|already (?:registered|exists|in use)/i.test(err.message))
       ) {
-        setSubmitError('An account with this university email already exists. Sign in or use another email.')
+        setSubmitError(/student id/i.test(err.message) ? err.message : 'An account with this university email already exists. Sign in or use another email.')
       } else if (err instanceof ApiError && (err.status === 400 || err.status === 422)) {
         setSubmitError(err.message || 'Some signup details need attention. Check the form and try again.')
       } else if (err instanceof ApiError && err.status >= 500) {
@@ -224,25 +122,29 @@ export function Signup() {
       sessionNotice={sessionNotice}
       activeUser={activeUser}
     >
-      <form className="auth-form" onSubmit={handleSubmit} noValidate>
+      <form
+        className="auth-form"
+        onSubmit={handleSubmit}
+        onBlur={refresh}
+        onChange={event => {
+          refresh(event)
+          setSubmitError('')
+        }}
+        noValidate
+      >
         <IconInputField
-          ref={fullNameRef}
           id="signup-name"
           name="fullName"
           label="Full name"
           icon={User}
           autoComplete="name"
           placeholder="e.g. Alex Morgan"
-          value={fullName}
-          onChange={e => handleFullNameChange(e.target.value)}
-          onBlur={() => handleBlur('fullName')}
           error={fieldErrors.fullName}
           disabled={busy}
           required
         />
 
         <IconInputField
-          ref={emailRef}
           id="signup-email"
           name="email"
           label="University email"
@@ -251,24 +153,31 @@ export function Signup() {
           inputMode="email"
           autoComplete="email"
           placeholder="student@chitkara.edu.in"
-          value={email}
-          onChange={e => handleEmailChange(e.target.value)}
-          onBlur={() => handleBlur('email')}
           error={fieldErrors.email}
           disabled={busy}
           required
         />
 
+        <IconInputField
+          id="signup-phone"
+          name="contactPhone"
+          label="Contact phone"
+          icon={Phone}
+          type="tel"
+          autoComplete="tel"
+          error={fieldErrors.contactPhone}
+          disabled={busy}
+          required
+        />
+
+        <StudentFields prefix="signup" errors={fieldErrors} disabled={busy} />
+
         <PasswordInputField
-          ref={passwordRef}
           id="signup-password"
           name="password"
           label="Password"
           autoComplete="new-password"
           placeholder="Create a strong password"
-          value={password}
-          onChange={e => handlePasswordChange(e.target.value)}
-          onBlur={() => handleBlur('password')}
           error={fieldErrors.password}
           disabled={busy}
           required
@@ -277,16 +186,12 @@ export function Signup() {
         <PasswordStrengthMeter strength={strength} />
 
         <PasswordInputField
-          ref={confirmPasswordRef}
           id="signup-confirm-password"
           name="confirmPassword"
           label="Confirm password"
           icon={ShieldCheck}
           autoComplete="new-password"
           placeholder="Re-enter your password"
-          value={confirmPassword}
-          onChange={e => handleConfirmPasswordChange(e.target.value)}
-          onBlur={() => handleBlur('confirmPassword')}
           error={fieldErrors.confirmPassword}
           disabled={busy}
           required

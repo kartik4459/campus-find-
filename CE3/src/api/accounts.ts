@@ -10,16 +10,16 @@ export interface Account extends Student {
 export type Credentials = {
   email: string
   password: string
-  studentId?: string
-  department?: string
+  studentId: string
+  department: string
 }
 export type Registration = {
   username: string
   useremail: string
   userpassword: string
-  contactPhone?: string
-  studentId?: string
-  department?: string
+  contactPhone: string
+  studentId: string
+  department: string
 }
 
 export const login = (payload: Credentials) => api<{ user: Account }>('auth/login', 'POST', payload)

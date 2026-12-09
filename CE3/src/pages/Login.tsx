@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Lock, LogIn, Mail } from 'lucide-react'
 import { ApiError } from '../api/core'
 import { validateEmail, validateLoginPassword } from '../app/authValidation'
+import { useAuthForm } from '../app/useAuthForm'
 import { routes } from '../app/routes'
 import { consumeSessionNotice } from '../app/session'
 import { useAuth } from '../app/AuthContext'
@@ -11,28 +12,24 @@ import {
   AuthSubmitButton,
   IconInputField,
   PasswordInputField,
+  StudentFields,
 } from '../components/AuthForm'
 import { ErrorState } from '../components/ui'
 
-type FieldErrors = {
-  email?: string
-  password?: string
-}
-
 export function Login() {
   const { user: activeUser, login: authenticate } = useAuth()
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
+  const { errors: fieldErrors, refresh, validatedValues } = useAuthForm(value => ({
+    email: validateEmail(value('email')),
+    password: validateLoginPassword(value('password')),
+    studentId: value('studentId').trim() ? undefined : 'Enter your student ID.',
+    department: value('department') ? undefined : 'Select your department.',
+  }))
   const [remember, setRemember] = useState(true)
-  const [touched, setTouched] = useState({ email: false, password: false })
-  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [submitError, setSubmitError] = useState('')
   const [sessionNotice, setSessionNotice] = useState('')
   const [busy, setBusy] = useState(false)
   const submitting = useRef(false)
 
-  const emailRef = useRef<HTMLInputElement>(null)
-  const passwordRef = useRef<HTMLInputElement>(null)
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -49,56 +46,23 @@ export function Login() {
     if (expired) setSessionNotice(expired)
   }, [location.key])
 
-  function handleEmailChange(value: string) {
-    setEmail(value)
-    setSubmitError('')
-    if (touched.email || fieldErrors.email) {
-      setFieldErrors(prev => ({ ...prev, email: validateEmail(value) }))
-    }
-  }
-
-  function handlePasswordChange(value: string) {
-    setPassword(value)
-    setSubmitError('')
-    if (touched.password || fieldErrors.password) {
-      setFieldErrors(prev => ({ ...prev, password: validateLoginPassword(value) }))
-    }
-  }
-
-  function handleBlur(field: 'email' | 'password') {
-    setTouched(prev => ({ ...prev, [field]: true }))
-    setFieldErrors(prev => ({
-      ...prev,
-      [field]: field === 'email' ? validateEmail(email) : validateLoginPassword(password),
-    }))
-  }
-
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (submitting.current) return
 
-    const nextErrors: FieldErrors = {
-      email: validateEmail(email),
-      password: validateLoginPassword(password),
-    }
-
-    setTouched({ email: true, password: true })
-    setFieldErrors(nextErrors)
+    const value = validatedValues(event.currentTarget)
     setSubmitError('')
-
-    if (nextErrors.email) {
-      emailRef.current?.focus()
-      return
-    }
-    if (nextErrors.password) {
-      passwordRef.current?.focus()
-      return
-    }
+    if (!value) return
 
     submitting.current = true
     setBusy(true)
     try {
-      const user = await authenticate(email.trim().toLowerCase(), password, remember)
+      const user = await authenticate({
+        email: value('email').trim().toLowerCase(),
+        password: value('password'),
+        studentId: value('studentId').trim(),
+        department: value('department'),
+      }, remember)
       const dest = (location.state as { from?: unknown } | null)?.from
       navigate(typeof dest === 'string' && /^\/(?![/\\])/.test(dest) ? dest : routes.home, {
         replace: true,
@@ -108,7 +72,7 @@ export function Login() {
       })
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
-        setSubmitError('The email or password is incorrect. Check your details and try again.')
+        setSubmitError('Your sign-in details are incorrect. Check your email, password, student ID, and department.')
       } else if (err instanceof ApiError && err.status >= 500) {
         setSubmitError('CampusFind could not sign you in right now. Please try again later.')
       } else if (err instanceof ApiError) {
@@ -129,45 +93,48 @@ export function Login() {
       ariaLabel="Sign in"
       badgeIcon={Lock}
       title="Sign in to your account"
-      subtitle="Enter your campus email and password to continue"
+      subtitle="Enter your campus account details to continue"
       asideHeading="Reconnect with your lost items faster."
       asideBody="Sign in with your campus account to manage lost and found reports, review verified claims, and coordinate safe handovers."
       sessionNotice={sessionNotice}
       activeUser={activeUser}
     >
-      <form className="auth-form" onSubmit={handleSubmit} noValidate>
+      <form
+        className="auth-form"
+        onSubmit={handleSubmit}
+        onBlur={refresh}
+        onChange={event => {
+          refresh(event)
+          setSubmitError('')
+        }}
+        noValidate
+      >
         <IconInputField
-          ref={emailRef}
           id="login-email"
           name="email"
           label="Email address"
           icon={Mail}
           type="email"
           inputMode="email"
-          autoComplete="email"
+          autoComplete="username"
           placeholder="student@chitkara.edu.in"
-          value={email}
-          onChange={e => handleEmailChange(e.target.value)}
-          onBlur={() => handleBlur('email')}
           error={fieldErrors.email}
           disabled={busy}
           required
         />
 
         <PasswordInputField
-          ref={passwordRef}
           id="login-password"
           name="password"
           label="Password"
           autoComplete="current-password"
           placeholder="Enter your password"
-          value={password}
-          onChange={e => handlePasswordChange(e.target.value)}
-          onBlur={() => handleBlur('password')}
           error={fieldErrors.password}
           disabled={busy}
           required
         />
+
+        <StudentFields prefix="login" errors={fieldErrors} disabled={busy} />
 
         <div className="auth-options-row">
           <label className="checkbox-row">
