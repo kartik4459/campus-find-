@@ -118,6 +118,10 @@ export function AppLayout() {
   const previousPath = useRef(pathname)
 
   useEffect(() => {
+    setDrawerOpen(false)
+  }, [pathname])
+
+  useEffect(() => {
     if (previousPath.current === pathname) return
     previousPath.current = pathname
     if (!hash) mainRef.current?.focus({ preventScroll: true })
